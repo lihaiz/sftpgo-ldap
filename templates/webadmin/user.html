@@ -133,6 +133,7 @@ explicit grant from the SFTPGo Team (support@sftpgo.com).
             {{- end}}
 
             {{- if ne .Mode 3}}
+            {{- if not .User.IsExternalAuth}}
             <div class="form-group row mt-10">
                 <label for="idPassword" data-i18n="login.password" class="col-md-3 col-form-label">Password</label>
                 <div class="col-md-9">
@@ -152,6 +153,15 @@ explicit grant from the SFTPGo Team (support@sftpgo.com).
                     </div>
                 </div>
             </div>
+            {{- else}}
+            <div class="form-group row mt-10">
+                <label data-i18n="user.auth_type" class="col-md-3 col-form-label">Authentication</label>
+                <div class="col-md-9">
+                    <span class="badge badge-light-primary fs-6" data-i18n="user.auth_type_ldap">LDAP/Active Directory</span>
+                    <span class="text-muted fs-7 ms-2" data-i18n="user.auth_type_ldap_help">Password is managed by the external authentication system</span>
+                </div>
+            </div>
+            {{- end}}
 
             <div class="card mt-10">
                 <div class="card-header bg-light">

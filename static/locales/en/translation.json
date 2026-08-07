@@ -496,7 +496,8 @@
         "no_different": "The new password must be different from the current one",
         "current_no_match": "Current password does not match",
         "generic": "Unexpected error while changing password",
-        "required": "Password change is required. Set a new password to continue using your account"
+        "required": "Password change is required. Set a new password to continue using your account",
+        "external_auth": "Password is managed by the external authentication system and cannot be changed here"
     },
     "user": {
         "view_manage": "View and manage users",
@@ -557,7 +558,10 @@
         "template_help2": "The generated users can be saved or exported. Exported users can be imported from the \"Maintenance\" section of this SFTPGo instance or another.",
         "template_no_user": "No valid user defined, unable to complete the requested action",
         "time_of_day_invalid": "Invalid time of day. Supported format HH:MM",
-        "time_of_day_conflict": "Invalid time of day. The end time cannot be earlier than the start time"
+        "time_of_day_conflict": "Invalid time of day. The end time cannot be earlier than the start time",
+        "auth_type": "Authentication",
+        "auth_type_ldap": "LDAP/Active Directory",
+        "auth_type_ldap_help": "Password is managed by the external authentication system"
     },
     "group": {
         "view_manage": "View and manage groups",
@@ -887,6 +891,44 @@
         "test_ok": "No errors were reported while sending the test email. Please check your inbox to make sure",
         "oauth2_flow_error": "Unable to get the URI to start OAuth2 flow",
         "oauth2_question": "Do you want to start the OAuth2 flow to get a token?"
+    },
+    "ldap": {
+        "title": "LDAP/Active Directory",
+        "help": "Set the LDAP/Active Directory authentication configuration. Users can authenticate against the configured directory server",
+        "enabled": "Enabled",
+        "host": "Server name",
+        "host_help": "If blank the configuration is disabled",
+        "host_required": "Server name is required",
+        "skip_tls_verify": "Skip TLS verify",
+        "bind_dn": "Bind DN",
+        "bind_dn_help": "Distinguished name used to bind to the server and search for users, e.g. \"cn=service account,dc=example,dc=com\". For Active Directory the UPN is also accepted, e.g. \"service@example.com\"",
+        "bind_password": "Bind password",
+        "base_dn": "Base DN",
+        "search_filter": "Search filter",
+        "search_filter_help": "LDAP filter used to search users, the %s placeholder is replaced with the username, e.g. \"(sAMAccountName=%s)\" for Active Directory or \"(uid=%s)\" for generic LDAP servers",
+        "search_scope": "Scope",
+        "search_scope_subtree": "Subtree",
+        "search_scope_single": "Single level",
+        "search_scope_base": "Base object",
+        "fallback_to_local": "Fall back to local authentication",
+        "fallback_help": "If enabled, when the LDAP authentication fails, the local SFTPGo authentication is tried",
+        "auto_create_user": "Auto create user",
+        "auto_create_help": "If enabled, a SFTPGo user is automatically created after the first successful LDAP authentication",
+        "home_dir": "Home directory",
+        "home_dir_help": "Home directory for automatically created users. The %username% placeholder is replaced with the username. If blank the default is used",
+        "permissions": "Permissions",
+        "permissions_help": "Permissions for automatically created users, default \"*\"",
+        "test_username": "Username to search, leave blank to only test the connection",
+        "test_ok": "The LDAP server is reachable and the configured service account was able to bind",
+        "test_error": "LDAP test failed, check the configuration and server logs for more details",
+        "import_button": "Import from LDAP",
+        "import_title": "Import user from LDAP",
+        "import_username_label": "LDAP username",
+        "import_username_help": "Enter the username to search in LDAP/Active Directory",
+        "import_username_required": "Username is required",
+        "import_error": "Error importing user from LDAP",
+        "import_not_found": "User not found in LDAP/Active Directory",
+        "import_already_exists": "User already exists in SFTPGo"
     },
     "sftp": {
         "help": "From this section you can enable algorithms disabled by default. You don't need to set values already defined using env vars or config file. A service restart is required to apply changes",

@@ -121,6 +121,14 @@ type UserTOTPConfig struct {
 	Protocols []string `json:"protocols,omitempty"`
 }
 
+// User authentication type
+const (
+	// User authenticated locally by SFTPGo
+	UserAuthTypeLocal = 0
+	// User authenticated via LDAP/Active Directory
+	UserAuthTypeLDAP = 1
+)
+
 // UserFilters defines additional restrictions for a user
 // TODO: rename to UserOptions in v3
 type UserFilters struct {
@@ -135,6 +143,10 @@ type UserFilters struct {
 	// Each code can only be used once, you should use these codes to login and disable or
 	// reset 2FA for your account
 	RecoveryCodes []RecoveryCode `json:"recovery_codes,omitempty"`
+	// AuthType defines the authentication method for this user.
+	// 0 = local (default), 1 = LDAP/Active Directory.
+	// External auth users cannot change their password from SFTPGo.
+	AuthType int `json:"auth_type,omitempty"`
 }
 
 // User defines a SFTPGo user
@@ -531,6 +543,13 @@ func (u *User) CloseFs() error {
 // IsPasswordHashed returns true if the password is hashed
 func (u *User) IsPasswordHashed() bool {
 	return util.IsStringPrefixInSlice(u.Password, hashPwdPrefixes)
+}
+
+// IsExternalAuth returns true if this user is authenticated by an external
+// system such as LDAP/Active Directory. External auth users cannot change
+// their password from SFTPGo.
+func (u *User) IsExternalAuth() bool {
+	return u.Filters.AuthType != UserAuthTypeLocal
 }
 
 // IsTLSVerificationEnabled returns true if we need to check the TLS authentication
@@ -1185,8 +1204,12 @@ func (u *User) CanResetPassword() bool {
 	return !slices.Contains(u.Filters.WebClient, sdk.WebClientPasswordResetDisabled)
 }
 
-// CanChangePassword returns true if this user is allowed to change its password
+// CanChangePassword returns true if this user is allowed to change its password.
+// External auth users (e.g. LDAP) cannot change their password from SFTPGo.
 func (u *User) CanChangePassword() bool {
+	if u.IsExternalAuth() {
+		return false
+	}
 	return !slices.Contains(u.Filters.WebClient, sdk.WebClientPasswordChangeDisabled)
 }
 

@@ -944,6 +944,7 @@ func Initialize(cnf Config, basePath string, checkAdmins bool) error {
 	if err := config.Node.validate(); err != nil {
 		return err
 	}
+	loadLDAPConfigs()
 	delayedQuotaUpdater.start()
 	if currentNode != nil {
 		config.BackupsPath = filepath.Join(config.BackupsPath, currentNode.Name)
@@ -1339,7 +1340,116 @@ func CheckUserAndPass(username, password, ip, protocol string) (User, error) {
 		}
 		return checkUserAndPass(&user, password, ip, protocol)
 	}
+	if IsLDAPAuthEnabled() {
+		return checkUserAndPassWithLDAP(username, password, ip, protocol)
+	}
 	return provider.validateUserAndPass(username, password, ip, protocol)
+}
+
+func checkUserAndPassWithLDAP(username, password, ip, protocol string) (User, error) {
+	var user User
+	cfg := getActiveLDAPConfig()
+	if cfg == nil {
+		return provider.validateUserAndPass(username, password, ip, protocol)
+	}
+	attrs, ldapErr := ldapAuthenticate(cfg, username, password)
+	if ldapErr == nil {
+		user, err := provider.userExists(username, "")
+		if err == nil {
+			providerLog(logger.LevelDebug, "user %q authenticated against the LDAP server, ip %v, protocol %v",
+				username, ip, protocol)
+			return checkUserAndPassAfterLDAP(&user, protocol)
+		}
+		if !errors.Is(err, util.ErrNotFound) {
+			return user, err
+		}
+		if !cfg.AutoCreateUser {
+			providerLog(logger.LevelInfo, "user %q authenticated against the LDAP server but it does not exist "+
+				"and auto creation is disabled, ip %v, protocol %v", username, ip, protocol)
+			return user, ErrInvalidCredentials
+		}
+		user, err = createLDAPUser(cfg, username, attrs, ip)
+		if err != nil {
+			return user, err
+		}
+		providerLog(logger.LevelDebug, "user %q authenticated against the LDAP server and automatically created, "+
+			"ip %v, protocol %v", username, ip, protocol)
+		return checkUserAndPassAfterLDAP(&user, protocol)
+	}
+	if !cfg.FallbackToLocal {
+		providerLog(logger.LevelDebug, "LDAP authentication failed for user %q, ip %v, protocol %v: %v",
+			username, ip, protocol, ldapErr)
+		return user, ErrInvalidCredentials
+	}
+	providerLog(logger.LevelDebug, "LDAP authentication failed for user %q, ip %v, protocol %v, "+
+		"falling back to local authentication: %v", username, ip, protocol, ldapErr)
+	return provider.validateUserAndPass(username, password, ip, protocol)
+}
+
+func checkUserAndPassAfterLDAP(user *User, protocol string) (User, error) {
+	err := user.LoadAndApplyGroupSettings()
+	if err != nil {
+		return *user, err
+	}
+	err = user.CheckLoginConditions()
+	if err != nil {
+		return *user, err
+	}
+	if user.Filters.IsAnonymous {
+		user.setAnonymousSettings()
+	}
+	return *user, nil
+}
+
+func getLDAPUserHomeDir(cfg *LDAPConfigs, username string) string {
+	if cfg.HomeDir == "" {
+		return ""
+	}
+	return filepath.Clean(strings.ReplaceAll(cfg.HomeDir, "%username%", username))
+}
+
+func getLDAPUserPermissions(cfg *LDAPConfigs) []string {
+	if len(cfg.Permissions) > 0 {
+		return cfg.Permissions
+	}
+	return []string{PermAny}
+}
+
+func createLDAPUser(cfg *LDAPConfigs, username string, attrs map[string]string, ip string) (User, error) {
+	user := User{
+		BaseUser: sdk.BaseUser{
+			Username: username,
+			Status:   1,
+			HomeDir:  getLDAPUserHomeDir(cfg, username),
+			Permissions: map[string][]string{
+				"/": getLDAPUserPermissions(cfg),
+			},
+		},
+		Filters: UserFilters{
+			AuthType: UserAuthTypeLDAP,
+		},
+	}
+	if email := attrs["mail"]; util.IsEmailValid(email) {
+		user.Email = email
+	}
+	if displayName := attrs["displayName"]; displayName != "" {
+		user.Description = displayName
+	}
+	err := AddUser(&user, ActionExecutorSystem, ip, "")
+	if err != nil {
+		if errors.Is(err, ErrDuplicatedKey) {
+			// the user was created concurrently, retrieve it
+			return provider.userExists(username, "")
+		}
+		return user, fmt.Errorf("unable to create user %q from LDAP: %w", username, err)
+	}
+	// create the home directory
+	if err := os.MkdirAll(user.HomeDir, os.ModePerm); err != nil {
+		providerLog(logger.LevelWarn, "unable to create home directory %q for LDAP user %q: %v",
+			user.HomeDir, username, err)
+	}
+	providerLog(logger.LevelInfo, "user %q automatically created from LDAP", username)
+	return user, nil
 }
 
 // CheckUserAndPubKey retrieves the SFTP user with the given username and public key if a match is found or an error
@@ -1644,6 +1754,7 @@ func UpdateConfigs(configs *Configs, executor, ipAddress, role string) error {
 	}
 	err := provider.setConfigs(configs)
 	if err == nil {
+		loadLDAPConfigs()
 		executeAction(operationUpdate, executor, ipAddress, actionObjectConfigs, "configs", role, configs)
 	}
 	return err

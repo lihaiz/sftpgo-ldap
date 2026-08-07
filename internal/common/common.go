@@ -443,6 +443,11 @@ func reloadProviderConfigs() {
 		return
 	}
 	smtp.Activate(configs.SMTP)
+	if err := configs.LDAP.TryDecrypt(); err != nil {
+		logger.Error(logSender, "", "unable to decrypt ldap config: %v", err)
+		return
+	}
+	dataprovider.ActivateLDAPConfig(configs.LDAP)
 }
 
 func startPeriodicChecks(duration time.Duration, isShared int) {

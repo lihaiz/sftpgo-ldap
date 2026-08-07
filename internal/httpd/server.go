@@ -1419,6 +1419,7 @@ func (s *httpdServer) setupRESTAPIRoutes() {
 				router.With(s.checkPerms(dataprovider.PermAdminChangeUsers)).Put(userPath+"/{username}", updateUser)
 				router.With(s.checkPerms(dataprovider.PermAdminDeleteUsers)).Delete(userPath+"/{username}", deleteUser)
 				router.With(s.checkPerms(dataprovider.PermAdminDisableMFA)).Put(userPath+"/{username}/2fa/disable", disableUser2FA) //nolint:goconst
+				router.With(s.checkPerms(dataprovider.PermAdminAddUsers)).Post("/api/v2/ldap/users/import", importLDAPUser)
 				router.With(s.checkPerms(dataprovider.PermAdminManageFolders)).Get(folderPath, getFolders)
 				router.With(s.checkPerms(dataprovider.PermAdminManageFolders)).Get(folderPath+"/{name}", getFolderByName) //nolint:goconst
 				router.With(s.checkPerms(dataprovider.PermAdminManageFolders)).Post(folderPath, addFolder)
@@ -1777,6 +1778,8 @@ func (s *httpdServer) setupWebAdminRoutes() {
 				router.With(s.checkPerms(dataprovider.PermAdminAddUsers)).Post(webUserPath, s.handleWebAddUserPost)
 				router.With(s.checkPerms(dataprovider.PermAdminChangeUsers)).Post(webUserPath+"/{username}",
 					s.handleWebUpdateUserPost)
+				router.With(s.verifyCSRFHeader, s.checkPerms(dataprovider.PermAdminAddUsers)).
+					Post("/web/admin/ldap/users/import", s.handleWebImportLDAPUser)
 				router.With(s.checkPerms(dataprovider.PermAdminManageGroups), s.refreshCookie).
 					Get(webGroupsPath, s.handleWebGetGroups)
 				router.With(s.checkPerms(dataprovider.PermAdminManageGroups), compressor.Handler, s.refreshCookie).
@@ -1916,6 +1919,8 @@ func (s *httpdServer) setupWebAdminRoutes() {
 				router.With(s.checkPerms(dataprovider.PermAdminAny)).Post(webConfigsPath, s.handleWebConfigsPost)
 				router.With(s.checkPerms(dataprovider.PermAdminAny), s.verifyCSRFHeader, s.refreshCookie).
 					Post(webConfigsPath+"/smtp/test", testSMTPConfig)
+				router.With(s.checkPerms(dataprovider.PermAdminAny), s.verifyCSRFHeader, s.refreshCookie).
+					Post(webConfigsPath+"/ldap/test", testLDAPConfig)
 				router.With(s.checkPerms(dataprovider.PermAdminAny), s.verifyCSRFHeader, s.refreshCookie).
 					Post(webOAuth2TokenPath, s.handleSMTPOAuth2TokenRequestPost)
 			})

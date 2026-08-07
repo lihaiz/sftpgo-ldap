@@ -383,6 +383,170 @@ explicit grant from the SFTPGo Team (support@sftpgo.com).
             </div>
 
             <div class="accordion-item">
+                <h2 class="accordion-header" id="accordion_header_ldap">
+                    <button class="accordion-button section-title-inner text-primary collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#accordion_ldap_body" aria-expanded="{{if eq .ConfigSection 5}}true{{else}}false{{end}}" aria-controls="accordion_ldap_body">
+                        <span data-i18n="ldap.title">LDAP/Active Directory</span>
+                    </button>
+                </h2>
+                <div id="accordion_ldap_body" class="accordion-collapse collapse {{if eq .ConfigSection 5}}show{{end}}" aria-labelledby="accordion_header_ldap" data-bs-parent="#accordion_configs">
+                    <div class="accordion-body">
+                        {{- template "infomsg" "ldap.help"}}
+
+                        <form id="configs_ldap_form" enctype="multipart/form-data" action="{{.CurrentURL}}" method="POST" autocomplete="off">
+
+                            <div class="form-group row align-items-center">
+                                <label data-i18n="ldap.enabled" class="col-md-3 col-form-label" for="idLDAPEnabled">Enabled</label>
+                                <div class="col-md-9">
+                                    <div class="form-check form-switch form-check-custom form-check-solid">
+                                        <input class="form-check-input" type="checkbox" id="idLDAPEnabled" name="ldap_enabled" {{if .Configs.LDAP.Enabled}}checked{{end}} />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-group row mt-10">
+                                <label for="idLDAPHost" data-i18n="ldap.host" class="col-md-3 col-form-label">Server name</label>
+                                <div class="col-md-5">
+                                    <input id="idLDAPHost" type="text" class="form-control" name="ldap_host" value="{{.Configs.LDAP.Host}}" maxlength="512" spellcheck="false" aria-describedby="idLDAPHostHelp" />
+                                    <div id="idLDAPHostHelp" class="form-text" data-i18n="ldap.host_help"></div>
+                                </div>
+                                <div class="col-md-1"></div>
+                                <label for="idLDAPPort" data-i18n="general.port" class="col-md-1 col-form-label">Port</label>
+                                <div class="col-md-2">
+                                    <input id="idLDAPPort" type="number" min="1" max="65535" class="form-control" name="ldap_port" value="{{.Configs.LDAP.Port}}"/>
+                                </div>
+                            </div>
+
+                            <div class="form-group row mt-10">
+                                <label for="idLDAPEncryption" data-i18n="smtp.encryption" class="col-md-3 col-form-label">Encryption</label>
+                                <div class="col-md-3">
+                                    <select id="idLDAPEncryption" name="ldap_encryption" class="form-select" data-control="i18n-select2" data-hide-search="true">
+                                        <option value="0" {{if eq .Configs.LDAP.Encryption 0}}selected{{end}}>---</option>
+                                        <option value="1" {{if eq .Configs.LDAP.Encryption 1}}selected{{end}}>TLS</option>
+                                        <option value="2" {{if eq .Configs.LDAP.Encryption 2}}selected{{end}}>STARTTLS</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-1"></div>
+                                <label data-i18n="ldap.skip_tls_verify" class="col-md-3 col-form-label" for="idLDAPSkipTLSVerify">Skip TLS verify</label>
+                                <div class="col-md-2">
+                                    <div class="form-check form-switch form-check-custom form-check-solid">
+                                        <input class="form-check-input" type="checkbox" id="idLDAPSkipTLSVerify" name="ldap_skip_tls_verify" {{if .Configs.LDAP.SkipTLSVerify}}checked{{end}} />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="form-group row mt-10">
+                                <label for="idLDAPBindDN" data-i18n="ldap.bind_dn" class="col-md-3 col-form-label">Bind DN</label>
+                                <div class="col-md-9">
+                                    <input id="idLDAPBindDN" type="text" class="form-control" name="ldap_bind_dn" value="{{.Configs.LDAP.BindDN}}" maxlength="512" spellcheck="false" aria-describedby="idLDAPBindDNHelp" />
+                                    <div id="idLDAPBindDNHelp" class="form-text" data-i18n="ldap.bind_dn_help"></div>
+                                </div>
+                            </div>
+
+                            <div class="form-group row mt-10">
+                                <label for="idLDAPBindPassword" data-i18n="ldap.bind_password" class="col-md-3 col-form-label">Bind password</label>
+                                <div class="col-md-9">
+                                    <input id="idLDAPBindPassword" type="password" class="form-control" name="ldap_bind_password" autocomplete="new-password"
+                                        spellcheck="false" value="{{if .Configs.LDAP.BindPassword.IsEncrypted}}{{.RedactedSecret}}{{else}}{{.Configs.LDAP.BindPassword.GetPayload}}{{end}}" />
+                                </div>
+                            </div>
+
+                            <div class="form-group row mt-10">
+                                <label for="idLDAPBaseDN" data-i18n="ldap.base_dn" class="col-md-3 col-form-label">Base DN</label>
+                                <div class="col-md-9">
+                                    <input id="idLDAPBaseDN" type="text" class="form-control" name="ldap_base_dn" value="{{.Configs.LDAP.BaseDN}}" maxlength="512" spellcheck="false" />
+                                </div>
+                            </div>
+
+                            <div class="form-group row mt-10">
+                                <label for="idLDAPSearchFilter" data-i18n="ldap.search_filter" class="col-md-3 col-form-label">Search filter</label>
+                                <div class="col-md-5">
+                                    <input id="idLDAPSearchFilter" type="text" class="form-control" name="ldap_search_filter" value="{{.Configs.LDAP.SearchFilter}}" maxlength="512" spellcheck="false" aria-describedby="idLDAPSearchFilterHelp" />
+                                    <div id="idLDAPSearchFilterHelp" class="form-text" data-i18n="ldap.search_filter_help"></div>
+                                </div>
+                                <div class="col-md-1"></div>
+                                <label for="idLDAPSearchScope" data-i18n="ldap.search_scope" class="col-md-1 col-form-label">Scope</label>
+                                <div class="col-md-2">
+                                    <select id="idLDAPSearchScope" name="ldap_search_scope" class="form-select" data-control="i18n-select2" data-hide-search="true">
+                                        <option value="0" {{if eq .Configs.LDAP.SearchScope 0}}selected{{end}} data-i18n="ldap.search_scope_subtree">Subtree</option>
+                                        <option value="1" {{if eq .Configs.LDAP.SearchScope 1}}selected{{end}} data-i18n="ldap.search_scope_single">Single level</option>
+                                        <option value="2" {{if eq .Configs.LDAP.SearchScope 2}}selected{{end}} data-i18n="ldap.search_scope_base">Base object</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-group row align-items-center mt-10">
+                                <label data-i18n="ldap.fallback_to_local" class="col-md-3 col-form-label" for="idLDAPFallbackToLocal">Fall back to local authentication</label>
+                                <div class="col-md-9">
+                                    <div class="form-check form-switch form-check-custom form-check-solid">
+                                        <input class="form-check-input" type="checkbox" id="idLDAPFallbackToLocal" name="ldap_fallback_to_local" {{if .Configs.LDAP.FallbackToLocal}}checked{{end}} />
+                                    </div>
+                                    <div class="form-text" data-i18n="ldap.fallback_help"></div>
+                                </div>
+                            </div>
+
+                            <div class="form-group row align-items-center mt-10">
+                                <label data-i18n="ldap.auto_create_user" class="col-md-3 col-form-label" for="idLDAPAutoCreateUser">Auto create user</label>
+                                <div class="col-md-9">
+                                    <div class="form-check form-switch form-check-custom form-check-solid">
+                                        <input class="form-check-input" type="checkbox" id="idLDAPAutoCreateUser" name="ldap_auto_create_user" {{if .Configs.LDAP.AutoCreateUser}}checked{{end}} />
+                                    </div>
+                                    <div class="form-text" data-i18n="ldap.auto_create_help"></div>
+                                </div>
+                            </div>
+
+                            <div class="form-group row mt-10">
+                                <label for="idLDAPHomeDir" data-i18n="ldap.home_dir" class="col-md-3 col-form-label">Home directory</label>
+                                <div class="col-md-9">
+                                    <input id="idLDAPHomeDir" type="text" class="form-control" name="ldap_home_dir" value="{{.Configs.LDAP.HomeDir}}" maxlength="512" spellcheck="false" aria-describedby="idLDAPHomeDirHelp" />
+                                    <div id="idLDAPHomeDirHelp" class="form-text" data-i18n="ldap.home_dir_help"></div>
+                                </div>
+                            </div>
+
+                            <div class="form-group row mt-10">
+                                <label for="idLDAPPermissions" data-i18n="ldap.permissions" class="col-md-3 col-form-label">
+                                    Permissions
+                                </label>
+                                <div class="col-md-9">
+                                    <select id="idLDAPPermissions" name="ldap_permissions" class="form-select" data-control="i18n-select2" data-close-on-select="false" multiple aria-describedby="idLDAPPermissionsHelp">
+                                        {{- range $val := .Configs.LDAP.GetSupportedPermissions}}
+                                        <option value="{{$val}}" {{range $perm :=$.Configs.LDAP.Permissions }}{{if eq $perm $val}}selected{{end}}{{end}}>{{$val}}</option>
+                                        {{- end}}
+                                    </select>
+                                    <div id="idLDAPPermissionsHelp" class="form-text" data-i18n="ldap.permissions_help"></div>
+                                </div>
+                            </div>
+
+                            <div class="form-group row mt-10">
+                                <div class="col-md-12">
+                                    <div class="input-group">
+                                        <input id="idLDAPTestUsername" type="text" class="form-control rounded-left" name="ldap_test_username"
+                                            data-i18n="[placeholder]ldap.test_username" spellcheck="false" />
+                                        <button id="ldap_test_button" type="button" class="btn btn-primary">
+                                            <span data-i18n="general.test">Test</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-end mt-12">
+                                <input type="hidden" name="_form_token" value="{{.CSRFToken}}">
+                                <input type="hidden" name="form_action" value="ldap_submit">
+                                <button type="submit" id="ldap_form_submit" class="btn btn-primary px-10">
+                                    <span data-i18n="general.submit" class="indicator-label">
+                                        Submit
+                                    </span>
+                                    <span data-i18n="general.wait" class="indicator-progress">
+                                        Please wait...
+                                        <span class="spinner-border spinner-border-sm align-middle ms-2"></span>
+                                    </span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="accordion-item">
                 <h2 class="accordion-header" id="accordion_header_branding">
                     <button class="accordion-button section-title-inner text-primary collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#accordion_branding_body" aria-expanded="{{if eq .ConfigSection 4}}true{{else}}false{{end}}" aria-controls="accordion_branding_body">
                         <span data-i18n="branding.title">Branding</span>
@@ -790,6 +954,89 @@ explicit grant from the SFTPGo Team (support@sftpgo.com).
         });
     }
 
+    function testLDAP() {
+        let host = $('#idLDAPHost').val();
+        if (!host){
+            ModalAlert.fire({
+                text: $.t('ldap.host_required'),
+                icon: "warning",
+                confirmButtonText: $.t('general.ok'),
+                customClass: {
+                    confirmButton: "btn btn-primary"
+                }
+            });
+            return;
+        }
+
+        clearLoading();
+        KTApp.showPageLoading();
+
+        let enabled = 0;
+        if ($('#idLDAPEnabled').is(':checked')){
+            enabled = 1;
+        }
+        let skipTLSVerify = 0;
+        if ($('#idLDAPSkipTLSVerify').is(':checked')){
+            skipTLSVerify = 1;
+        }
+        let fallbackToLocal = 0;
+        if ($('#idLDAPFallbackToLocal').is(':checked')){
+            fallbackToLocal = 1;
+        }
+        let autoCreateUser = 0;
+        if ($('#idLDAPAutoCreateUser').is(':checked')){
+            autoCreateUser = 1;
+        }
+
+        let data = {"enabled": enabled == 1, "host": host, "port": parseInt($('#idLDAPPort').val()),
+            "encryption": parseInt($('#idLDAPEncryption').val()), "skip_tls_verify": skipTLSVerify == 1,
+            "bind_dn": $('#idLDAPBindDN').val(), "bind_password": $('#idLDAPBindPassword').val(),
+            "base_dn": $('#idLDAPBaseDN').val(), "search_filter": $('#idLDAPSearchFilter').val(),
+            "search_scope": parseInt($('#idLDAPSearchScope').val()),
+            "fallback_to_local": fallbackToLocal == 1, "auto_create_user": autoCreateUser == 1,
+            "home_dir": $('#idLDAPHomeDir').val(), "permissions": $('#idLDAPPermissions').val(),
+            "username": $('#idLDAPTestUsername').val()};
+
+        axios.post("{{.ConfigsURL}}/ldap/test", data, {
+            timeout: 30000,
+            maxRedirects: 0,
+            headers: {
+                'X-CSRF-TOKEN': '{{.CSRFToken}}'
+            },
+            validateStatus: function (status) {
+                return status >= 200 && status < 400;
+            }
+        }).then(function (response){
+            KTApp.hidePageLoading();
+            if (response.status === 302 || response.status === 301) {
+                window.location.href = '{{.LoginURL}}';
+                return;
+            }
+            ModalAlert.fire({
+                text: $.t('ldap.test_ok'),
+                icon: "success",
+                confirmButtonText: $.t('general.ok'),
+                customClass: {
+                    confirmButton: 'btn btn-primary'
+                }
+            });
+        }).catch(function (error){
+            KTApp.hidePageLoading();
+            let message = $.t('ldap.test_error');
+            if (error.response && error.response.data && error.response.data.error){
+                message += ": " + error.response.data.error;
+            }
+            ModalAlert.fire({
+                text: message,
+                icon: "warning",
+                confirmButtonText: $.t('general.ok'),
+                customClass: {
+                    confirmButton: "btn btn-primary"
+                }
+            });
+        });
+    }
+
     $(document).on("i18nload", function(){
         $('#idSMTPAuth').on("change", function(){
             onSMTPAuthChanged(this.value);
@@ -809,6 +1056,12 @@ explicit grant from the SFTPGo Team (support@sftpgo.com).
             e.preventDefault();
             this.blur();
             testSMTP();
+        });
+
+        $('#ldap_test_button').on("click", function(e){
+            e.preventDefault();
+            this.blur();
+            testLDAP();
         });
 
         let currentURI = getCurrentURI();
@@ -833,6 +1086,12 @@ explicit grant from the SFTPGo Team (support@sftpgo.com).
 
         $('#configs_smtp_form').submit(function (event) {
 			let submitButton = document.querySelector('#smtp_form_submit');
+			submitButton.setAttribute('data-kt-indicator', 'on');
+			submitButton.disabled = true;
+        });
+
+        $('#configs_ldap_form').submit(function (event) {
+			let submitButton = document.querySelector('#ldap_form_submit');
 			submitButton.setAttribute('data-kt-indicator', 'on');
 			submitButton.disabled = true;
         });

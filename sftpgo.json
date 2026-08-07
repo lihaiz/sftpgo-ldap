@@ -349,7 +349,8 @@
             "default_css": [],
             "extra_css": []
           }
-        }
+        },
+        "signing_passphrase": ""
       }
     ],
     "templates_path": "templates",

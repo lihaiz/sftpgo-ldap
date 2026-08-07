@@ -539,6 +539,21 @@ func changeUserPassword(w http.ResponseWriter, r *http.Request) {
 }
 
 func doChangeUserPassword(r *http.Request, currentPassword, newPassword, confirmNewPassword string) error {
+	claims, err := jwt.FromContext(r.Context())
+	if err != nil || claims.Username == "" {
+		return util.NewI18nError(errInvalidTokenClaims, util.I18nErrorInvalidToken)
+	}
+	// external auth users (e.g. LDAP) cannot change their password from SFTPGo
+	user, _, err := dataprovider.GetUserVariants(claims.Username, "")
+	if err != nil {
+		return util.NewI18nError(err, util.I18nErrorChangePwdGeneric)
+	}
+	if user.IsExternalAuth() {
+		return util.NewI18nError(
+			util.NewValidationError("password is managed by the external authentication system"),
+			util.I18nErrorChangePwdExternalAuth,
+		)
+	}
 	if currentPassword == "" || newPassword == "" || confirmNewPassword == "" {
 		return util.NewI18nError(
 			util.NewValidationError("please provide the current password and the new one two times"),
@@ -553,10 +568,6 @@ func doChangeUserPassword(r *http.Request, currentPassword, newPassword, confirm
 			util.NewValidationError("the new password must be different from the current one"),
 			util.I18nErrorChangePwdNoDifferent,
 		)
-	}
-	claims, err := jwt.FromContext(r.Context())
-	if err != nil || claims.Username == "" {
-		return util.NewI18nError(errInvalidTokenClaims, util.I18nErrorInvalidToken)
 	}
 	_, err = dataprovider.CheckUserAndPass(claims.Username, currentPassword, util.GetIPFromRemoteAddress(r.RemoteAddr),
 		getProtocolFromRequest(r))

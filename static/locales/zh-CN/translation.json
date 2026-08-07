@@ -496,7 +496,8 @@
         "no_different": "新密码不能与当前密码相同",
         "current_no_match": "当前密码不匹配",
         "generic": "更改密码时发生意外错误",
-        "required": "需要更改密码。设置新密码以继续使用您的帐户"
+        "required": "需要更改密码。设置新密码以继续使用您的帐户",
+        "external_auth": "密码由外部认证系统管理，无法在此修改"
     },
     "user": {
         "view_manage": "查看和管理用户",
@@ -557,7 +558,10 @@
         "template_help2": "生成的用户可以保存或导出。导出的用户可以从此 SFTPGo 实例的 “维护” 部分或其他部分导入。",
         "template_no_user": "未定义有效的用户，无法完成请求的操作",
         "time_of_day_invalid": "日期时间无效。支持的格式 HH:MM",
-        "time_of_day_conflict": "无效的时间。结束时间不能早于开始时间"
+        "time_of_day_conflict": "无效的时间。结束时间不能早于开始时间",
+        "auth_type": "认证方式",
+        "auth_type_ldap": "LDAP/Active Directory",
+        "auth_type_ldap_help": "密码由外部认证系统管理"
     },
     "group": {
         "view_manage": "查看和管理群组",
@@ -887,6 +891,44 @@
         "test_ok": "发送测试邮件时没有报告错误。请检查您的收件箱以确认",
         "oauth2_flow_error": "无法获取 URI 来启动 OAuth2 流程",
         "oauth2_question": "您是否要开始 OAuth2 流程以获取令牌？"
+    },
+    "ldap": {
+        "title": "LDAP/Active Directory",
+        "help": "设置 LDAP/Active Directory 认证配置，用户可以使用目录服务器中的账号进行认证",
+        "enabled": "启用",
+        "host": "服务器名称",
+        "host_help": "留空则禁用该配置",
+        "host_required": "服务器名称为必填项",
+        "skip_tls_verify": "跳过 TLS 证书验证",
+        "bind_dn": "绑定 DN",
+        "bind_dn_help": "用于绑定服务器并搜索用户的 DN，例如 \"cn=service account,dc=example,dc=com\"。Active Directory 也接受 UPN 格式，例如 \"service@example.com\"",
+        "bind_password": "绑定密码",
+        "base_dn": "基础 DN",
+        "search_filter": "搜索过滤器",
+        "search_filter_help": "用于搜索用户的 LDAP 过滤器，%s 占位符会替换为用户名，例如 Active Directory 使用 \"(sAMAccountName=%s)\"，通用 LDAP 服务器使用 \"(uid=%s)\"",
+        "search_scope": "搜索范围",
+        "search_scope_subtree": "子树",
+        "search_scope_single": "单级",
+        "search_scope_base": "基础对象",
+        "fallback_to_local": "回退到本地认证",
+        "fallback_help": "启用后，当 LDAP 认证失败时，会继续尝试 SFTPGo 本地认证",
+        "auto_create_user": "自动创建用户",
+        "auto_create_help": "启用后，首次 LDAP 认证成功会自动创建对应的 SFTPGo 用户",
+        "home_dir": "主目录",
+        "home_dir_help": "自动创建用户的主目录，%username% 占位符会替换为用户名，留空使用默认值",
+        "permissions": "权限",
+        "permissions_help": "自动创建用户的权限，默认 \"*\"",
+        "test_username": "要搜索的用户名，留空仅测试连接",
+        "test_ok": "LDAP 服务器可连接，配置的绑定账号验证成功",
+        "test_error": "LDAP 测试失败，请检查配置及服务器日志",
+        "import_button": "从 LDAP 导入",
+        "import_title": "从 LDAP 导入用户",
+        "import_username_label": "LDAP 用户名",
+        "import_username_help": "输入要在 LDAP/Active Directory 中搜索的用户名",
+        "import_username_required": "用户名为必填项",
+        "import_error": "从 LDAP 导入用户失败",
+        "import_not_found": "在 LDAP/Active Directory 中未找到该用户",
+        "import_already_exists": "该用户在 SFTPGo 中已存在"
     },
     "sftp": {
         "help": "您可在此启用默认禁用的算法。您无需设置已通过环境变量或配置文件定义的值。应用更改后需要重新启动服务。",

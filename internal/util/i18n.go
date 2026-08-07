@@ -101,6 +101,7 @@ const (
 	I18nErrorChangePwdNoDifferent      = "change_pwd.no_different"
 	I18nErrorChangePwdCurrentNoMatch   = "change_pwd.current_no_match"
 	I18nErrorChangePwdRequired         = "change_pwd.required"
+	I18nErrorChangePwdExternalAuth     = "change_pwd.external_auth"
 	I18nErrorUsernameRequired          = "general.username_required"
 	I18nErrorPasswordRequired          = "general.password_required"
 	I18nErrorPermissionsRequired       = "general.permissions_required"

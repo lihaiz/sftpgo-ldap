@@ -21,6 +21,7 @@ import (
 	"image/png"
 	"net/url"
 	"slices"
+	"strings"
 
 	"golang.org/x/crypto/ssh"
 
@@ -352,6 +353,139 @@ func (c *SMTPConfigs) getACopy() *SMTPConfigs {
 	}
 }
 
+// LDAPConfigs defines the configuration for LDAP/Active Directory authentication
+type LDAPConfigs struct {
+	// Enabled enables LDAP authentication
+	Enabled      bool        `json:"enabled"`
+	Host         string      `json:"host,omitempty"`
+	Port         int         `json:"port,omitempty"`
+	// Encryption is the connection encryption method:
+	//
+	// 0 means no encryption
+	// 1 means TLS
+	// 2 means STARTTLS
+	Encryption    int         `json:"encryption,omitempty"`
+	SkipTLSVerify bool        `json:"skip_tls_verify,omitempty"`
+	// BindDN is the distinguished name used to bind to the LDAP server
+	// and search for users, e.g. "cn=service account,dc=example,dc=com".
+	// For Active Directory the user principal name is also accepted,
+	// e.g. "service@example.com"
+	BindDN       string      `json:"bind_dn,omitempty"`
+	BindPassword *kms.Secret `json:"bind_password,omitempty"`
+	// BaseDN is the base DN to search for users, e.g. "dc=example,dc=com"
+	BaseDN       string      `json:"base_dn,omitempty"`
+	// SearchFilter is the LDAP filter used to search users, the %s placeholder
+	// is replaced with the username, e.g. "(sAMAccountName=%s)" for Active Directory
+	// or "(uid=%s)" for generic LDAP servers
+	SearchFilter string `json:"search_filter,omitempty"`
+	// SearchScope is the search scope:
+	//
+	// 0 means subtree (the default)
+	// 1 means single level
+	// 2 means base object
+	SearchScope int `json:"search_scope,omitempty"`
+	// FallbackToLocal, when true, allows to fall back to local SFTPGo
+	// authentication if the LDAP authentication fails
+	FallbackToLocal bool `json:"fallback_to_local,omitempty"`
+	// AutoCreateUser, when true, creates a SFTPGo user after the first
+	// successful LDAP authentication
+	AutoCreateUser bool     `json:"auto_create_user,omitempty"`
+	HomeDir        string   `json:"home_dir,omitempty"`
+	Permissions    []string `json:"permissions,omitempty"`
+}
+
+// IsEmpty returns true if the configuration is empty
+func (c *LDAPConfigs) IsEmpty() bool {
+	return c.Host == ""
+}
+
+func (c *LDAPConfigs) validate() error {
+	if c.IsEmpty() {
+		return nil
+	}
+	if c.Port <= 0 || c.Port > 65535 {
+		return util.NewValidationError(fmt.Sprintf("ldap: invalid port %d", c.Port))
+	}
+	if c.Encryption < 0 || c.Encryption > 2 {
+		return util.NewValidationError(fmt.Sprintf("ldap: invalid encryption %d", c.Encryption))
+	}
+	if c.SearchFilter == "" {
+		c.SearchFilter = ldapDefaultSearchFilter
+	}
+	if strings.ContainsAny(c.SearchFilter, "\r\n") {
+		return util.NewValidationError("ldap: invalid search filter")
+	}
+	if !strings.Contains(c.SearchFilter, "%s") {
+		return util.NewValidationError("ldap: the search filter must contain the %s placeholder")
+	}
+	if c.SearchScope < 0 || c.SearchScope > 2 {
+		return util.NewValidationError(fmt.Sprintf("ldap: invalid search scope %d", c.SearchScope))
+	}
+	if c.BindPassword != nil {
+		if err := validateLDAPSecret(c.BindPassword, "bind password"); err != nil {
+			return err
+		}
+	}
+	for _, perm := range c.Permissions {
+		if !slices.Contains(ldapSupportedPermissions, perm) {
+			return util.NewValidationError(fmt.Sprintf("ldap: invalid permission %q", perm))
+		}
+	}
+	return nil
+}
+
+// TryDecrypt tries to decrypt the encrypted secrets
+func (c *LDAPConfigs) TryDecrypt() error {
+	if c.BindPassword == nil {
+		c.BindPassword = kms.NewEmptySecret()
+	}
+	if err := c.BindPassword.TryDecrypt(); err != nil {
+		return fmt.Errorf("unable to decrypt ldap bind password: %w", err)
+	}
+	return nil
+}
+
+func (c *LDAPConfigs) prepareForRendering() {
+	if c.BindPassword != nil {
+		c.BindPassword.Hide()
+		if c.BindPassword.IsEmpty() {
+			c.BindPassword = nil
+		}
+	}
+}
+
+// GetSupportedPermissions returns the permissions available for users
+// automatically created from LDAP
+func (*LDAPConfigs) GetSupportedPermissions() []string {
+	return ldapSupportedPermissions
+}
+
+func (c *LDAPConfigs) getACopy() *LDAPConfigs {
+	var bindPassword *kms.Secret
+	if c.BindPassword != nil {
+		bindPassword = c.BindPassword.Clone()
+	}
+	permissions := make([]string, len(c.Permissions))
+	copy(permissions, c.Permissions)
+
+	return &LDAPConfigs{
+		Enabled:         c.Enabled,
+		Host:            c.Host,
+		Port:            c.Port,
+		Encryption:      c.Encryption,
+		SkipTLSVerify:   c.SkipTLSVerify,
+		BindDN:          c.BindDN,
+		BindPassword:    bindPassword,
+		BaseDN:          c.BaseDN,
+		SearchFilter:    c.SearchFilter,
+		SearchScope:     c.SearchScope,
+		FallbackToLocal: c.FallbackToLocal,
+		AutoCreateUser:  c.AutoCreateUser,
+		HomeDir:         c.HomeDir,
+		Permissions:     permissions,
+	}
+}
+
 // ACMEHTTP01Challenge defines the configuration for HTTP-01 challenge type
 type ACMEHTTP01Challenge struct {
 	Port int `json:"port"`
@@ -544,6 +678,7 @@ type Configs struct {
 	SFTPD     *SFTPDConfigs    `json:"sftpd,omitempty"`
 	SMTP      *SMTPConfigs     `json:"smtp,omitempty"`
 	ACME      *ACMEConfigs     `json:"acme,omitempty"`
+	LDAP      *LDAPConfigs     `json:"ldap,omitempty"`
 	Branding  *BrandingConfigs `json:"branding,omitempty"`
 	UpdatedAt int64            `json:"updated_at,omitempty"`
 }
@@ -561,6 +696,11 @@ func (c *Configs) validate() error {
 	}
 	if c.ACME != nil {
 		if err := c.ACME.validate(); err != nil {
+			return err
+		}
+	}
+	if c.LDAP != nil {
+		if err := c.LDAP.validate(); err != nil {
 			return err
 		}
 	}
@@ -585,11 +725,17 @@ func (c *Configs) PrepareForRendering() {
 	if c.ACME != nil && c.ACME.isEmpty() {
 		c.ACME = nil
 	}
+	if c.LDAP != nil && c.LDAP.IsEmpty() {
+		c.LDAP = nil
+	}
 	if c.Branding != nil && c.Branding.isEmpty() {
 		c.Branding = nil
 	}
 	if c.SMTP != nil {
 		c.SMTP.prepareForRendering()
+	}
+	if c.LDAP != nil {
+		c.LDAP.prepareForRendering()
 	}
 }
 
@@ -612,6 +758,12 @@ func (c *Configs) SetNilsToEmpty() {
 	}
 	if c.ACME == nil {
 		c.ACME = &ACMEConfigs{}
+	}
+	if c.LDAP == nil {
+		c.LDAP = &LDAPConfigs{}
+	}
+	if c.LDAP.BindPassword == nil {
+		c.LDAP.BindPassword = kms.NewEmptySecret()
 	}
 	if c.Branding == nil {
 		c.Branding = &BrandingConfigs{}
@@ -643,6 +795,9 @@ func (c *Configs) getACopy() Configs {
 	}
 	if c.ACME != nil {
 		result.ACME = c.ACME.getACopy()
+	}
+	if c.LDAP != nil {
+		result.LDAP = c.LDAP.getACopy()
 	}
 	if c.Branding != nil {
 		result.Branding = c.Branding.getACopy()

@@ -1,3 +1,37 @@
-# compilation output
+# Build artifacts
 sftpgo
-sftpgo.exe
+sftpgo-ldap
+.gocache/
+.gotmp/
+
+# Data and logs
+data/
+backups/
+logs/
+*.log
+
+# Database (contains runtime data)
+sftpgo.db
+sftpgo.db-shm
+sftpgo.db-wal
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Certificates
+certs/
+
+# SSH keys (sensitive)
+id_rsa
+id_rsa.pub
+id_ecdsa
+id_ecdsa.pub
+id_ed25519
+id_ed25519.pub

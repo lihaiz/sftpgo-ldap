@@ -153,6 +153,7 @@ type basePage struct {
 	HasDefender         bool
 	HasSearcher         bool
 	HasExternalLogin    bool
+	IsLDAPEnabled       bool
 	LoggedUser          *dataprovider.Admin
 	IsLoggedToShare     bool
 	Branding            UIBranding
@@ -673,6 +674,7 @@ func (s *httpdServer) getBasePageData(title, currentURL string, w http.ResponseW
 		HasDefender:         common.Config.DefenderConfig.Enabled,
 		HasSearcher:         plugin.Handler.HasSearcher(),
 		HasExternalLogin:    isLoggedInWithOIDC(r),
+		IsLDAPEnabled:       dataprovider.IsLDAPAuthEnabled(),
 		CSRFToken:           csrfToken,
 		Branding:            s.binding.webAdminBranding(),
 		Languages:           s.binding.languages(),
@@ -858,6 +860,12 @@ func (s *httpdServer) renderConfigsPage(w http.ResponseWriter, r *http.Request, 
 	}
 	if configs.ACME.HTTP01Challenge.Port == 0 {
 		configs.ACME.HTTP01Challenge.Port = 80
+	}
+	if configs.LDAP.Port == 0 {
+		configs.LDAP.Port = 389
+	}
+	if configs.LDAP.SearchFilter == "" {
+		configs.LDAP.SearchFilter = "(sAMAccountName=%s)"
 	}
 	data := configsPage{
 		basePage:          s.getBasePageData(util.I18nConfigsTitle, webConfigsPath, w, r),
@@ -3535,6 +3543,12 @@ func (s *httpdServer) handleWebUpdateUserPost(w http.ResponseWriter, r *http.Req
 	updatedUser.Filters.RecoveryCodes = user.Filters.RecoveryCodes
 	updatedUser.Filters.TOTPConfig = user.Filters.TOTPConfig
 	updatedUser.LastPasswordChange = user.LastPasswordChange
+	// for external auth users, preserve the auth type and ignore password changes
+	if user.IsExternalAuth() {
+		updatedUser.Filters.AuthType = user.Filters.AuthType
+		updatedUser.Password = ""
+		updatedUser.Filters.RequirePasswordChange = false
+	}
 	updatedUser.SetEmptySecretsIfNil()
 	if updatedUser.Password == redactedSecret {
 		updatedUser.Password = user.Password
@@ -4378,6 +4392,11 @@ func (s *httpdServer) handleWebConfigsPost(w http.ResponseWriter, r *http.Reques
 		smtpConfigs := getSMTPConfigsFromPostFields(r)
 		updateSMTPSecrets(smtpConfigs, configs.SMTP)
 		configs.SMTP = smtpConfigs
+	case "ldap_submit":
+		configSection = 5
+		ldapConfigs := getLDAPConfigsFromPostFields(r)
+		updateLDAPSecrets(ldapConfigs, configs.LDAP)
+		configs.LDAP = ldapConfigs
 	case "branding_submit":
 		configSection = 4
 		brandingConfigs, err := getBrandingConfigFromPostFields(r, configs.Branding)
@@ -4412,6 +4431,13 @@ func postConfigsUpdate(section int, configs dataprovider.Configs) {
 		}
 	case 4:
 		dbBrandingConfig.Set(configs.Branding)
+	case 5:
+		err := configs.LDAP.TryDecrypt()
+		if err == nil {
+			dataprovider.ActivateLDAPConfig(configs.LDAP)
+		} else {
+			logger.Error(logSender, "", "unable to decrypt LDAP configuration, cannot activate configuration: %v", err)
+		}
 	}
 }
 
@@ -4477,4 +4503,80 @@ func updateSMTPSecrets(newConfigs, currentConfigs *dataprovider.SMTPConfigs) {
 	if newConfigs.OAuth2.RefreshToken.IsNotPlainAndNotEmpty() {
 		newConfigs.OAuth2.RefreshToken = currentConfigs.OAuth2.RefreshToken
 	}
+}
+
+func getLDAPConfigsFromPostFields(r *http.Request) *dataprovider.LDAPConfigs {
+	port, err := strconv.Atoi(r.Form.Get("ldap_port"))
+	if err != nil {
+		port = 389
+	}
+	encryption, err := strconv.Atoi(r.Form.Get("ldap_encryption"))
+	if err != nil {
+		encryption = 0
+	}
+	searchScope, err := strconv.Atoi(r.Form.Get("ldap_search_scope"))
+	if err != nil {
+		searchScope = 0
+	}
+	return &dataprovider.LDAPConfigs{
+		Enabled:         r.Form.Get("ldap_enabled") != "",
+		Host:            strings.TrimSpace(r.Form.Get("ldap_host")),
+		Port:            port,
+		Encryption:      encryption,
+		SkipTLSVerify:   r.Form.Get("ldap_skip_tls_verify") != "",
+		BindDN:          strings.TrimSpace(r.Form.Get("ldap_bind_dn")),
+		BindPassword:    getSecretFromFormField(r, "ldap_bind_password"),
+		BaseDN:          strings.TrimSpace(r.Form.Get("ldap_base_dn")),
+		SearchFilter:    strings.TrimSpace(r.Form.Get("ldap_search_filter")),
+		SearchScope:     searchScope,
+		FallbackToLocal: r.Form.Get("ldap_fallback_to_local") != "",
+		AutoCreateUser:  r.Form.Get("ldap_auto_create_user") != "",
+		HomeDir:         strings.TrimSpace(r.Form.Get("ldap_home_dir")),
+		Permissions:     r.Form["ldap_permissions"],
+	}
+}
+
+func updateLDAPSecrets(newConfigs, currentConfigs *dataprovider.LDAPConfigs) {
+	if currentConfigs == nil {
+		currentConfigs = &dataprovider.LDAPConfigs{}
+	}
+	if newConfigs.BindPassword.IsNotPlainAndNotEmpty() {
+		newConfigs.BindPassword = currentConfigs.BindPassword
+	}
+}
+
+func (s *httpdServer) handleWebImportLDAPUser(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxRequestSize)
+	claims, err := jwt.FromContext(r.Context())
+	if err != nil || claims.Username == "" {
+		sendAPIResponse(w, r, errInvalidTokenClaims, "", http.StatusForbidden)
+		return
+	}
+	var req ldapImportRequest
+	err = json.NewDecoder(r.Body).Decode(&req)
+	if err != nil {
+		sendAPIResponse(w, r, err, "", http.StatusBadRequest)
+		return
+	}
+	if req.Username == "" {
+		sendAPIResponse(w, r, nil, "username is required", http.StatusBadRequest)
+		return
+	}
+	ipAddr := util.GetIPFromRemoteAddress(r.RemoteAddr)
+	user, err := dataprovider.ImportUserFromLDAP(req.Username, ipAddr)
+	if err != nil {
+		if errors.Is(err, util.ErrNotFound) {
+			sendAPIResponse(w, r, err, "LDAP user not found", http.StatusNotFound)
+			return
+		}
+		if errors.Is(err, dataprovider.ErrDuplicatedKey) {
+			sendAPIResponse(w, r, err, "user already exists in SFTPGo", http.StatusConflict)
+			return
+		}
+		sendAPIResponse(w, r, err, "", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(user) //nolint:errcheck
 }

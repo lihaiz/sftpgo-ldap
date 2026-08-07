@@ -113,6 +113,12 @@ explicit grant from the SFTPGo Team (support@sftpgo.com).
                         <i class="ki-duotone ki-plus fs-2"></i>
                         <span data-i18n="general.add">Add</span>
                     </a>
+                    {{- if .IsLDAPEnabled}}
+                    <button type="button" class="btn btn-light-primary ms-3" data-bs-toggle="modal" data-bs-target="#ldap_import_modal">
+                        <i class="ki-duotone ki-cloud-add fs-2"></i>
+                        <span data-i18n="ldap.import_button">Import from LDAP</span>
+                    </button>
+                    {{- end}}
                     {{- end}}
                 </div>
             </div>
@@ -996,4 +1002,101 @@ explicit grant from the SFTPGo Team (support@sftpgo.com).
         datatable.init();
     });
 </script>
+
+{{- if .IsLDAPEnabled}}
+<div class="modal fade" id="ldap_import_modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 data-i18n="ldap.import_title" class="modal-title">Import user from LDAP</h3>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="ldap_import_msg" class="d-none"></div>
+                <div class="mb-3">
+                    <label data-i18n="ldap.import_username_label" for="ldap_import_username" class="form-label">LDAP username</label>
+                    <input type="text" class="form-control" id="ldap_import_username" placeholder="username" autocomplete="off">
+                    <div data-i18n="ldap.import_username_help" class="form-text">Enter the username to search in LDAP/Active Directory</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal" data-i18n="general.cancel">Cancel</button>
+                <button type="button" id="ldap_import_submit" class="btn btn-primary">
+                    <span data-i18n="general.submit" class="indicator-label">Submit</span>
+                    <span data-i18n="general.wait" class="indicator-progress">
+                        Please wait...
+                        <span class="spinner-border spinner-border-sm align-middle ms-2"></span>
+                    </span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    function importLDAPUser() {
+        const username = document.getElementById('ldap_import_username').value.trim();
+        if (!username) {
+            showLDAImportMessage('danger', 'ldap.import_username_required');
+            return;
+        }
+        const submitBtn = document.getElementById('ldap_import_submit');
+        submitBtn.disabled = true;
+        submitBtn.querySelector('.indicator-label').classList.add('d-none');
+        submitBtn.querySelector('.indicator-progress').classList.remove('d-none');
+
+        axios.post('/web/admin/ldap/users/import', { username: username }, {
+            timeout: 30000,
+            headers: {
+                'X-CSRF-TOKEN': '{{.CSRFToken}}'
+            }
+        }).then(function(response) {
+            window.location.href = '{{.UserURL}}/' + encodeURIComponent(username);
+        }).catch(function(error) {
+            let msg = 'ldap.import_error';
+            if (error.response) {
+                if (error.response.status === 404) {
+                    msg = 'ldap.import_not_found';
+                } else if (error.response.status === 409) {
+                    msg = 'ldap.import_already_exists';
+                } else if (error.response.data && error.response.data.message) {
+                    showLDAImportMessage('danger', '', error.response.data.message);
+                    resetLDAPImportButton();
+                    return;
+                }
+            }
+            showLDAImportMessage('danger', msg);
+            resetLDAPImportButton();
+        });
+    }
+
+    function resetLDAPImportButton() {
+        const submitBtn = document.getElementById('ldap_import_submit');
+        submitBtn.disabled = false;
+        submitBtn.querySelector('.indicator-label').classList.remove('d-none');
+        submitBtn.querySelector('.indicator-progress').classList.add('d-none');
+    }
+
+    function showLDAImportMessage(type, i18nKey, rawMsg) {
+        const el = document.getElementById('ldap_import_msg');
+        el.classList.remove('d-none', 'alert-danger', 'alert-success', 'alert-info');
+        el.classList.add('alert', 'alert-' + type);
+        if (rawMsg) {
+            el.textContent = rawMsg;
+        } else if (i18nKey) {
+            el.setAttribute('data-i18n', i18nKey);
+            if (typeof i18next !== 'undefined') {
+                el.textContent = i18next.t(i18nKey);
+            }
+        }
+    }
+
+    document.getElementById('ldap_import_submit').addEventListener('click', importLDAPUser);
+    document.getElementById('ldap_import_modal').addEventListener('shown.bs.modal', function() {
+        document.getElementById('ldap_import_username').focus();
+        document.getElementById('ldap_import_msg').classList.add('d-none');
+        document.getElementById('ldap_import_username').value = '';
+        resetLDAPImportButton();
+    });
+</script>
+{{- end}}
 {{- end}}
