@@ -416,7 +416,8 @@
     "secrets": {
       "url": "",
       "master_key": "",
-      "master_key_path": ""
+      "master_key_path": "",
+      "master_key_string": ""
     }
   },
   "mfa": {
