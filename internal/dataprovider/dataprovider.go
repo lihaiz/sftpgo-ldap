@@ -1352,29 +1352,34 @@ func checkUserAndPassWithLDAP(username, password, ip, protocol string) (User, er
 	if cfg == nil {
 		return provider.validateUserAndPass(username, password, ip, protocol)
 	}
+	localUser, errLocal := provider.userExists(username, "")
+	if errLocal == nil && localUser.Filters.AuthType != UserAuthTypeLDAP {
+		// the user exists locally and it is not an LDAP user, validate against
+		// the local credentials so local users keep working when LDAP is enabled
+		return checkUserAndPass(&localUser, password, ip, protocol)
+	}
 	attrs, ldapErr := ldapAuthenticate(cfg, username, password)
 	if ldapErr == nil {
-		user, err := provider.userExists(username, "")
-		if err == nil {
+		if errLocal == nil {
 			providerLog(logger.LevelDebug, "user %q authenticated against the LDAP server, ip %v, protocol %v",
 				username, ip, protocol)
-			return checkUserAndPassAfterLDAP(&user, protocol)
+			return checkUserAndPassAfterLDAP(&localUser, protocol)
 		}
-		if !errors.Is(err, util.ErrNotFound) {
-			return user, err
+		if !errors.Is(errLocal, util.ErrNotFound) {
+			return localUser, errLocal
 		}
 		if !cfg.AutoCreateUser {
 			providerLog(logger.LevelInfo, "user %q authenticated against the LDAP server but it does not exist "+
 				"and auto creation is disabled, ip %v, protocol %v", username, ip, protocol)
 			return user, ErrInvalidCredentials
 		}
-		user, err = createLDAPUser(cfg, username, attrs, ip)
+		createdUser, err := createLDAPUser(cfg, username, attrs, ip)
 		if err != nil {
-			return user, err
+			return createdUser, err
 		}
 		providerLog(logger.LevelDebug, "user %q authenticated against the LDAP server and automatically created, "+
 			"ip %v, protocol %v", username, ip, protocol)
-		return checkUserAndPassAfterLDAP(&user, protocol)
+		return checkUserAndPassAfterLDAP(&createdUser, protocol)
 	}
 	if !cfg.FallbackToLocal {
 		providerLog(logger.LevelDebug, "LDAP authentication failed for user %q, ip %v, protocol %v: %v",
@@ -1493,6 +1498,17 @@ func CheckKeyboardInteractiveAuth(username, authHook string, client ssh.Keyboard
 		user, err = doExternalAuth(username, "", nil, "1", ip, protocol, nil)
 	} else if config.PreLoginHook != "" {
 		user, err = executePreLoginHook(username, SSHLoginMethodKeyboardInteractive, ip, protocol, nil)
+	} else if IsLDAPAuthEnabled() {
+		user, err = provider.userExists(username, "")
+		if errors.Is(err, util.ErrNotFound) {
+			// the user does not exist yet, it can be automatically created
+			// after a successful LDAP authentication
+			user = User{
+				BaseUser: sdk.BaseUser{Username: username},
+				Filters:  UserFilters{AuthType: UserAuthTypeLDAP},
+			}
+			err = nil
+		}
 	} else {
 		user, err = provider.userExists(username, "")
 	}
@@ -3991,9 +4007,21 @@ func doBuiltinKeyboardInteractiveAuth(user *User, client ssh.KeyboardInteractive
 		if len(answers) != 1 {
 			return 0, fmt.Errorf("unexpected number of answers: %d", len(answers))
 		}
-		_, err = checkUserAndPass(user, answers[0], ip, protocol)
-		if err != nil {
-			return 0, err
+		if IsLDAPAuthEnabled() && (user.ID == 0 || user.Filters.AuthType == UserAuthTypeLDAP) {
+			// LDAP users have no local password, authenticate against the
+			// LDAP server, automatically creating the user if needed
+			authenticated, errLDAP := checkUserAndPassWithLDAP(user.Username, answers[0], ip, protocol)
+			if errLDAP != nil {
+				return 0, errLDAP
+			}
+			if user.ID == 0 {
+				*user = authenticated
+			}
+		} else {
+			_, err = checkUserAndPass(user, answers[0], ip, protocol)
+			if err != nil {
+				return 0, err
+			}
 		}
 	}
 	return checkKeyboardInteractiveSecondFactor(user, client, protocol)
