@@ -16,6 +16,11 @@ explicit grant from the SFTPGo Team (support@sftpgo.com).
 {{- define "navitems"}}
 {{- block "additionalnavitems" .}}{{- end}}
 {{- template "theme-switcher"}}
+{{- if gt (len .Languages) 1}}
+<div class="d-flex align-items-center ms-2 ms-lg-3">
+    <select id="languageSwitcher" name="language" class="form-select form-select-solid form-select-sm w-125px" data-hide-search="true"></select>
+</div>
+{{- end}}
 <div class="d-flex align-items-center ms-2 ms-lg-3">
     <div class="btn btn-icon btn-active-light-primary w-35px h-35px w-md-40px h-md-40px" data-kt-menu-trigger="{default:'click', lg: 'hover'}" data-kt-menu-attach="parent" data-kt-menu-placement="bottom-end">
         <i class="ki-duotone ki-user fs-2">
@@ -234,6 +239,16 @@ explicit grant from the SFTPGo Team (support@sftpgo.com).
                     <span class="bullet bullet-dot"></span>
                 </span>
                 <span data-i18n="title.maintenance" class="menu-title fs-5 fw-semibold">Maintenance</span>
+            </a>
+        </div>
+        {{- end}}
+        {{- if .LoggedUser.HasPermission "*"}}
+        <div class="menu-item">
+            <a class="menu-link {{- if eq .CurrentURL .ServerSettingsURL}} active{{- end}}" href="{{.ServerSettingsURL}}">
+                <span class="menu-bullet">
+                    <span class="bullet bullet-dot"></span>
+                </span>
+                <span data-i18n="title.server_settings" class="menu-title fs-5 fw-semibold">Server Settings</span>
             </a>
         </div>
         {{- end}}

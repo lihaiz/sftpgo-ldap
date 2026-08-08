@@ -1923,6 +1923,8 @@ func (s *httpdServer) setupWebAdminRoutes() {
 					Post(webConfigsPath+"/ldap/test", testLDAPConfig)
 				router.With(s.checkPerms(dataprovider.PermAdminAny), s.verifyCSRFHeader, s.refreshCookie).
 					Post(webOAuth2TokenPath, s.handleSMTPOAuth2TokenRequestPost)
+				router.With(s.checkPerms(dataprovider.PermAdminAny), s.refreshCookie).Get(webServerSettingsPath, s.handleWebServerSettings)
+				router.With(s.checkPerms(dataprovider.PermAdminAny)).Post(webServerSettingsPath, s.handleWebServerSettingsPost)
 			})
 		})
 	}

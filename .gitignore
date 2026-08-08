@@ -35,3 +35,13 @@ id_ecdsa
 id_ecdsa.pub
 id_ed25519
 id_ed25519.pub
+
+# generated at build time (copied from openapi/, static/, templates/)
+internal/bundle/openapi/
+internal/bundle/static/
+internal/bundle/templates/
+
+# build artifacts
+/sftpgo
+/.gocache/
+/.gotmp/

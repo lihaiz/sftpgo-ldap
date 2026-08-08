@@ -148,6 +148,7 @@ const (
 	webEventsProviderSearchPathDefault    = "/web/admin/events/provider"
 	webEventsLogSearchPathDefault         = "/web/admin/events/logs"
 	webConfigsPathDefault                 = "/web/admin/configs"
+	webServerSettingsPathDefault          = "/web/admin/server-settings"
 	webClientLoginPathDefault             = "/web/client/login"
 	webClientOIDCLoginPathDefault         = "/web/client/oidclogin"
 	webClientTwoFactorPathDefault         = "/web/client/twofactor"
@@ -248,6 +249,7 @@ var (
 	webEventsProviderSearchPath    string
 	webEventsLogSearchPath         string
 	webConfigsPath                 string
+	webServerSettingsPath          string
 	webDefenderHostsPath           string
 	webClientLoginPath             string
 	webClientOIDCLoginPath         string
@@ -1360,6 +1362,7 @@ func updateWebAdminURLs(baseURL string) {
 	webEventsProviderSearchPath = path.Join(baseURL, webEventsProviderSearchPathDefault)
 	webEventsLogSearchPath = path.Join(baseURL, webEventsLogSearchPathDefault)
 	webConfigsPath = path.Join(baseURL, webConfigsPathDefault)
+	webServerSettingsPath = path.Join(baseURL, webServerSettingsPathDefault)
 	webStaticFilesPath = path.Join(baseURL, webStaticFilesPathDefault)
 	webOpenAPIPath = path.Join(baseURL, webOpenAPIPathDefault)
 }

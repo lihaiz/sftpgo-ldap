@@ -34,6 +34,7 @@ import (
 
 	"github.com/sftpgo/sdk"
 	sdkkms "github.com/sftpgo/sdk/kms"
+	"github.com/spf13/viper"
 	"golang.org/x/oauth2"
 
 	"github.com/drakkan/sftpgo/v2/internal/acme"
@@ -75,36 +76,37 @@ const (
 )
 
 const (
-	templateAdminDir     = "webadmin"
-	templateBase         = "base.html"
-	templateFsConfig     = "fsconfig.html"
-	templateUsers        = "users.html"
-	templateUser         = "user.html"
-	templateAdmins       = "admins.html"
-	templateAdmin        = "admin.html"
-	templateConnections  = "connections.html"
-	templateGroups       = "groups.html"
-	templateGroup        = "group.html"
-	templateFolders      = "folders.html"
-	templateFolder       = "folder.html"
-	templateEventRules   = "eventrules.html"
-	templateEventRule    = "eventrule.html"
-	templateEventActions = "eventactions.html"
-	templateEventAction  = "eventaction.html"
-	templateRoles        = "roles.html"
-	templateRole         = "role.html"
-	templateEvents       = "events.html"
-	templateStatus       = "status.html"
-	templateDefender     = "defender.html"
-	templateIPLists      = "iplists.html"
-	templateIPList       = "iplist.html"
-	templateConfigs      = "configs.html"
-	templateProfile      = "profile.html"
-	templateMaintenance  = "maintenance.html"
-	templateMFA          = "mfa.html"
-	templateSetup        = "adminsetup.html"
-	defaultQueryLimit    = 1000
-	inversePatternType   = "inverse"
+	templateAdminDir       = "webadmin"
+	templateBase           = "base.html"
+	templateFsConfig       = "fsconfig.html"
+	templateUsers          = "users.html"
+	templateUser           = "user.html"
+	templateAdmins         = "admins.html"
+	templateAdmin          = "admin.html"
+	templateConnections    = "connections.html"
+	templateGroups         = "groups.html"
+	templateGroup          = "group.html"
+	templateFolders        = "folders.html"
+	templateFolder         = "folder.html"
+	templateEventRules     = "eventrules.html"
+	templateEventRule      = "eventrule.html"
+	templateEventActions   = "eventactions.html"
+	templateEventAction    = "eventaction.html"
+	templateRoles          = "roles.html"
+	templateRole           = "role.html"
+	templateEvents         = "events.html"
+	templateStatus         = "status.html"
+	templateDefender       = "defender.html"
+	templateIPLists        = "iplists.html"
+	templateIPList         = "iplist.html"
+	templateConfigs        = "configs.html"
+	templateServerSettings = "serversettings.html"
+	templateProfile        = "profile.html"
+	templateMaintenance    = "maintenance.html"
+	templateMFA            = "mfa.html"
+	templateSetup          = "adminsetup.html"
+	defaultQueryLimit      = 1000
+	inversePatternType     = "inverse"
 )
 
 var (
@@ -132,6 +134,7 @@ type basePage struct {
 	IPListURL           string
 	EventsURL           string
 	ConfigsURL          string
+	ServerSettingsURL   string
 	LogoutURL           string
 	LoginURL            string
 	ProfileURL          string
@@ -522,6 +525,11 @@ func loadAdminTemplates(templatesPath string) {
 		filepath.Join(templatesPath, templateAdminDir, templateBase),
 		filepath.Join(templatesPath, templateAdminDir, templateConfigs),
 	}
+	serverSettingsPaths := []string{
+		filepath.Join(templatesPath, templateCommonDir, templateCommonBase),
+		filepath.Join(templatesPath, templateAdminDir, templateBase),
+		filepath.Join(templatesPath, templateAdminDir, templateServerSettings),
+	}
 
 	fsBaseTpl := template.New("fsBaseTemplate").Funcs(template.FuncMap{
 		"HumanizeBytes": util.ByteCountSI,
@@ -558,6 +566,7 @@ func loadAdminTemplates(templatesPath string) {
 	roleTmpl := util.LoadTemplate(nil, rolePaths...)
 	eventsTmpl := util.LoadTemplate(nil, eventsPaths...)
 	configsTmpl := util.LoadTemplate(nil, configsPaths...)
+	serverSettingsTmpl := util.LoadTemplate(nil, serverSettingsPaths...)
 
 	adminTemplates[templateUsers] = usersTmpl
 	adminTemplates[templateUser] = userTmpl
@@ -591,6 +600,7 @@ func loadAdminTemplates(templatesPath string) {
 	adminTemplates[templateRole] = roleTmpl
 	adminTemplates[templateEvents] = eventsTmpl
 	adminTemplates[templateConfigs] = configsTmpl
+	adminTemplates[templateServerSettings] = serverSettingsTmpl
 }
 
 func isEventManagerResource(currentURL string) bool {
@@ -624,7 +634,7 @@ func isIPListsResource(currentURL string) bool {
 
 func isServerManagerResource(currentURL string) bool {
 	return currentURL == webEventsPath || currentURL == webStatusPath || currentURL == webMaintenancePath ||
-		currentURL == webConfigsPath
+		currentURL == webConfigsPath || currentURL == webServerSettingsPath
 }
 
 func (s *httpdServer) getBasePageData(title, currentURL string, w http.ResponseWriter, r *http.Request) basePage {
@@ -651,6 +661,7 @@ func (s *httpdServer) getBasePageData(title, currentURL string, w http.ResponseW
 		IPListURL:           webIPListPath,
 		EventsURL:           webEventsPath,
 		ConfigsURL:          webConfigsPath,
+		ServerSettingsURL:   webServerSettingsPath,
 		LogoutURL:           webLogoutPath,
 		LoginURL:            webAdminLoginPath,
 		ProfileURL:          webAdminProfilePath,
@@ -4439,6 +4450,531 @@ func postConfigsUpdate(section int, configs dataprovider.Configs) {
 			logger.Error(logSender, "", "unable to decrypt LDAP configuration, cannot activate configuration: %v", err)
 		}
 	}
+}
+
+// serverSettingsData holds all config sections for the visual editor
+type serverSettingsData struct {
+	basePage
+	Error   string
+	Success string
+	// Common
+	IdleTimeout       string
+	MaxPerHostConn    string
+	MaxTotalConn      string
+	DefenderEnabled   bool
+	DefenderBanTime   string
+	DefenderThreshold string
+	// SFTP
+	SFTPPort    string
+	SFTPAddress string
+	// FTP
+	FTPPort         string
+	FTPAddress      string
+	FTPPassiveStart string
+	FTPPassiveEnd   string
+	// WebDAV
+	WebDAVPort    string
+	WebDAVAddress string
+	WebDAVPrefix  string
+	// HTTP
+	HTTPPort            string
+	HTTPAddress         string
+	HTTPEnableWebAdmin  bool
+	HTTPEnableWebClient bool
+	HTTPEnableRESTAPI   bool
+	HTTPLanguages       string
+	HTTPCookieLifetime  string
+	// Data Provider
+	DBDriver             string
+	DBName               string
+	DBHost               string
+	DBPort               string
+	DBUsername           string
+	DBPassword           string
+	DBSSLMode            string
+	DBTargetSessionAttrs string
+	DBConnectionString   string
+	DBSQLTablesPrefix    string
+	DBRootCert           string
+	DBClientCert         string
+	DBClientKey          string
+	DBDisableSNI         bool
+	DBDelayedQuotaUpdate string
+	DBTrackQuota         string
+	DBPoolSize           string
+	DBUsersBaseDir       string
+	DBBackupsPath        string
+	// SMTP
+	SMTPHost   string
+	SMTPPort   string
+	SMTPFrom   string
+	SMTPUser   string
+	SMTPDomain string
+	// KMS
+	KMSURL       string
+	KMSMasterKey string
+	// MFA
+	MFATotpName   string
+	MFATotpIssuer string
+	MFATotpAlgo   string
+	// ACME
+	ACMEDomains   string
+	ACMEEmail     string
+	ACMECertsPath string
+	ACMERenewDays string
+}
+
+func getConfigFilePath() string {
+	cp := viper.ConfigFileUsed()
+	if cp == "" {
+		cp = filepath.Join(configurationDir, "sftpgo.json")
+	}
+	return cp
+}
+
+func readConfigMap() (map[string]interface{}, error) {
+	data, err := os.ReadFile(getConfigFilePath())
+	if err != nil {
+		return nil, err
+	}
+	var cfg map[string]interface{}
+	if err := json.Unmarshal(data, &cfg); err != nil {
+		return nil, err
+	}
+	return cfg, nil
+}
+
+func writeConfigMap(cfg map[string]interface{}) error {
+	prettyJSON, err := json.MarshalIndent(cfg, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(getConfigFilePath(), prettyJSON, 0644)
+}
+
+func strVal(v interface{}) string {
+	if v == nil {
+		return ""
+	}
+	switch val := v.(type) {
+	case string:
+		return val
+	case float64:
+		if val == float64(int64(val)) {
+			return fmt.Sprintf("%d", int64(val))
+		}
+		return fmt.Sprintf("%g", val)
+	case bool:
+		if val {
+			return "true"
+		}
+		return "false"
+	case []interface{}:
+		parts := make([]string, 0, len(val))
+		for _, item := range val {
+			parts = append(parts, fmt.Sprintf("%v", item))
+		}
+		return strings.Join(parts, ",")
+	default:
+		b, _ := json.Marshal(v)
+		return string(b)
+	}
+}
+
+func boolVal(v interface{}) bool {
+	if v == nil {
+		return false
+	}
+	switch val := v.(type) {
+	case bool:
+		return val
+	case string:
+		return val == "true" || val == "1"
+	case float64:
+		return val != 0
+	}
+	return false
+}
+
+func getMapVal(m map[string]interface{}, key string) interface{} {
+	if m == nil {
+		return nil
+	}
+	return m[key]
+}
+
+func getNestedMap(m map[string]interface{}, key string) map[string]interface{} {
+	if v, ok := m[key]; ok {
+		if sub, ok := v.(map[string]interface{}); ok {
+			return sub
+		}
+	}
+	return nil
+}
+
+func getFirstBinding(m map[string]interface{}) map[string]interface{} {
+	if bindings, ok := m["bindings"]; ok {
+		if arr, ok := bindings.([]interface{}); ok && len(arr) > 0 {
+			if b, ok := arr[0].(map[string]interface{}); ok {
+				return b
+			}
+		}
+	}
+	return nil
+}
+
+func (s *httpdServer) handleWebServerSettings(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxRequestSize)
+	cfg, err := readConfigMap()
+	if err != nil {
+		s.renderServerSettingsPage(w, r, nil, err, "")
+		return
+	}
+	data := s.buildServerSettingsData(w, r, cfg, "")
+	renderAdminTemplate(w, templateServerSettings, data)
+}
+
+func (s *httpdServer) buildServerSettingsData(w http.ResponseWriter, r *http.Request, cfg map[string]interface{}, errMsg string) serverSettingsData {
+	common := getNestedMap(cfg, "common")
+	defender := getNestedMap(common, "defender")
+	sftpd := getNestedMap(cfg, "sftpd")
+	ftpd := getNestedMap(cfg, "ftpd")
+	webdavd := getNestedMap(cfg, "webdavd")
+	httpd := getNestedMap(cfg, "httpd")
+	dp := getNestedMap(cfg, "data_provider")
+	smtpCfg := getNestedMap(cfg, "smtp")
+	kmsCfg := getNestedMap(cfg, "kms")
+	kmsSecrets := getNestedMap(kmsCfg, "secrets")
+	mfaCfg := getNestedMap(cfg, "mfa")
+	acmeCfg := getNestedMap(cfg, "acme")
+
+	sftpBind := getFirstBinding(sftpd)
+	ftpBind := getFirstBinding(ftpd)
+	webdavBind := getFirstBinding(webdavd)
+	httpBind := getFirstBinding(httpd)
+
+	ftpPassive := getNestedMap(ftpd, "passive_port_range")
+
+	var totpName, totpIssuer, totpAlgo string
+	if totpArr, ok := mfaCfg["totp"]; ok {
+		if arr, ok := totpArr.([]interface{}); ok && len(arr) > 0 {
+			if t, ok := arr[0].(map[string]interface{}); ok {
+				totpName = strVal(t["name"])
+				totpIssuer = strVal(t["issuer"])
+				totpAlgo = strVal(t["algo"])
+			}
+		}
+	}
+	if totpName == "" {
+		// the name is mandatory for the TOTP config, show the defaults
+		totpName = "Default"
+		totpIssuer = "SFTPGo"
+		totpAlgo = "sha1"
+	}
+
+	return serverSettingsData{
+		basePage:             s.getBasePageData(util.I18nServerSettingsTitle, webServerSettingsPath, w, r),
+		Error:                errMsg,
+		IdleTimeout:          strVal(getMapVal(common, "idle_timeout")),
+		MaxPerHostConn:       strVal(getMapVal(common, "max_per_host_connections")),
+		MaxTotalConn:         strVal(getMapVal(common, "max_total_connections")),
+		DefenderEnabled:      boolVal(getMapVal(defender, "enabled")),
+		DefenderBanTime:      strVal(getMapVal(defender, "ban_time")),
+		DefenderThreshold:    strVal(getMapVal(defender, "threshold")),
+		SFTPPort:             strVal(getMapVal(sftpBind, "port")),
+		SFTPAddress:          strVal(getMapVal(sftpBind, "address")),
+		FTPPort:              strVal(getMapVal(ftpBind, "port")),
+		FTPAddress:           strVal(getMapVal(ftpBind, "address")),
+		FTPPassiveStart:      strVal(getMapVal(ftpPassive, "start")),
+		FTPPassiveEnd:        strVal(getMapVal(ftpPassive, "end")),
+		WebDAVPort:           strVal(getMapVal(webdavBind, "port")),
+		WebDAVAddress:        strVal(getMapVal(webdavBind, "address")),
+		WebDAVPrefix:         strVal(getMapVal(webdavBind, "prefix")),
+		HTTPPort:             strVal(getMapVal(httpBind, "port")),
+		HTTPAddress:          strVal(getMapVal(httpBind, "address")),
+		HTTPEnableWebAdmin:   boolVal(getMapVal(httpBind, "enable_web_admin")),
+		HTTPEnableWebClient:  boolVal(getMapVal(httpBind, "enable_web_client")),
+		HTTPEnableRESTAPI:    boolVal(getMapVal(httpBind, "enable_rest_api")),
+		HTTPLanguages:        strVal(getMapVal(httpBind, "languages")),
+		HTTPCookieLifetime:   strVal(getMapVal(httpd, "cookie_lifetime")),
+		DBDriver:             strVal(getMapVal(dp, "driver")),
+		DBName:               strVal(getMapVal(dp, "name")),
+		DBHost:               strVal(getMapVal(dp, "host")),
+		DBPort:               strVal(getMapVal(dp, "port")),
+		DBUsername:           strVal(getMapVal(dp, "username")),
+		DBPassword:           strVal(getMapVal(dp, "password")),
+		DBSSLMode:            strVal(getMapVal(dp, "sslmode")),
+		DBTargetSessionAttrs: strVal(getMapVal(dp, "target_session_attrs")),
+		DBConnectionString:   strVal(getMapVal(dp, "connection_string")),
+		DBSQLTablesPrefix:    strVal(getMapVal(dp, "sql_tables_prefix")),
+		DBRootCert:           strVal(getMapVal(dp, "root_cert")),
+		DBClientCert:         strVal(getMapVal(dp, "client_cert")),
+		DBClientKey:          strVal(getMapVal(dp, "client_key")),
+		DBDisableSNI:         boolVal(getMapVal(dp, "disable_sni")),
+		DBDelayedQuotaUpdate: strVal(getMapVal(dp, "delayed_quota_update")),
+		DBTrackQuota:         strVal(getMapVal(dp, "track_quota")),
+		DBPoolSize:           strVal(getMapVal(dp, "pool_size")),
+		DBUsersBaseDir:       strVal(getMapVal(dp, "users_base_dir")),
+		DBBackupsPath:        strVal(getMapVal(dp, "backups_path")),
+		SMTPHost:             strVal(getMapVal(smtpCfg, "host")),
+		SMTPPort:             strVal(getMapVal(smtpCfg, "port")),
+		SMTPFrom:             strVal(getMapVal(smtpCfg, "from")),
+		SMTPUser:             strVal(getMapVal(smtpCfg, "user")),
+		SMTPDomain:           strVal(getMapVal(smtpCfg, "domain")),
+		KMSURL:               strVal(getMapVal(kmsSecrets, "url")),
+		KMSMasterKey:         strVal(getMapVal(kmsSecrets, "master_key")),
+		MFATotpName:          totpName,
+		MFATotpIssuer:        totpIssuer,
+		MFATotpAlgo:          totpAlgo,
+		ACMEDomains:          strVal(getMapVal(acmeCfg, "domains")),
+		ACMEEmail:            strVal(getMapVal(acmeCfg, "email")),
+		ACMECertsPath:        strVal(getMapVal(acmeCfg, "certs_path")),
+		ACMERenewDays:        strVal(getMapVal(acmeCfg, "renew_days")),
+	}
+}
+
+func (s *httpdServer) handleWebServerSettingsPost(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxRequestSize)
+	if err := r.ParseForm(); err != nil {
+		s.renderBadRequestPage(w, r, util.NewI18nError(err, util.I18nErrorInvalidForm))
+		return
+	}
+	if err := verifyCSRFToken(r, s.csrfTokenAuth); err != nil {
+		s.renderForbiddenPage(w, r, util.NewI18nError(err, util.I18nErrorInvalidCSRF))
+		return
+	}
+
+	cfg, err := readConfigMap()
+	if err != nil {
+		s.renderServerSettingsPage(w, r, nil, err, "")
+		return
+	}
+
+	f := r.FormValue
+	// Common
+	common := getNestedMap(cfg, "common")
+	if common == nil {
+		common = make(map[string]interface{})
+		cfg["common"] = common
+	}
+	common["idle_timeout"] = parseInt(f("idle_timeout"))
+	common["max_per_host_connections"] = parseInt(f("max_per_host_connections"))
+	common["max_total_connections"] = parseInt(f("max_total_connections"))
+
+	defender := getNestedMap(common, "defender")
+	if defender == nil {
+		defender = make(map[string]interface{})
+		common["defender"] = defender
+	}
+	defender["enabled"] = f("defender_enabled") == "on"
+	defender["ban_time"] = parseInt(f("defender_ban_time"))
+	defender["threshold"] = parseInt(f("defender_threshold"))
+
+	// SFTP
+	sftpd := getNestedMap(cfg, "sftpd")
+	if sftpd == nil {
+		sftpd = make(map[string]interface{})
+		cfg["sftpd"] = sftpd
+	}
+	updateBinding(sftpd, "port", parseInt(f("sftp_port")))
+	updateBinding(sftpd, "address", f("sftp_address"))
+
+	// FTP
+	ftpd := getNestedMap(cfg, "ftpd")
+	if ftpd == nil {
+		ftpd = make(map[string]interface{})
+		cfg["ftpd"] = ftpd
+	}
+	updateBinding(ftpd, "port", parseInt(f("ftp_port")))
+	updateBinding(ftpd, "address", f("ftp_address"))
+	if pp, ok := ftpd["passive_port_range"].(map[string]interface{}); ok {
+		pp["start"] = parseInt(f("ftp_passive_start"))
+		pp["end"] = parseInt(f("ftp_passive_end"))
+	}
+
+	// WebDAV
+	webdavd := getNestedMap(cfg, "webdavd")
+	if webdavd == nil {
+		webdavd = make(map[string]interface{})
+		cfg["webdavd"] = webdavd
+	}
+	updateBinding(webdavd, "port", parseInt(f("webdav_port")))
+	updateBinding(webdavd, "address", f("webdav_address"))
+	updateBinding(webdavd, "prefix", f("webdav_prefix"))
+
+	// HTTP
+	httpd := getNestedMap(cfg, "httpd")
+	if httpd == nil {
+		httpd = make(map[string]interface{})
+		cfg["httpd"] = httpd
+	}
+	httpBind := getFirstBinding(httpd)
+	if httpBind != nil {
+		httpPort := parseInt(f("http_port"))
+		if httpPort <= 0 {
+			// a valid port is required to serve the Web UI
+			httpPort = 8080
+		}
+		httpBind["port"] = httpPort
+		httpBind["address"] = f("http_address")
+		// keep the Web Admin enabled, otherwise it would be impossible
+		// to access this page again
+		httpBind["enable_web_admin"] = true
+		httpBind["enable_web_client"] = f("http_enable_web_client") == "on"
+		httpBind["enable_rest_api"] = f("http_enable_rest_api") == "on"
+		langs := strings.TrimSpace(f("http_languages"))
+		if langs != "" {
+			langArr := strings.Split(langs, ",")
+			for i, l := range langArr {
+				langArr[i] = strings.TrimSpace(l)
+			}
+			httpBind["languages"] = langArr
+		}
+	}
+	httpd["cookie_lifetime"] = parseInt(f("http_cookie_lifetime"))
+
+	// Data Provider
+	dp := getNestedMap(cfg, "data_provider")
+	if dp == nil {
+		dp = make(map[string]interface{})
+		cfg["data_provider"] = dp
+	}
+	dp["driver"] = f("db_driver")
+	dp["name"] = f("db_name")
+	dp["host"] = f("db_host")
+	dp["port"] = parseInt(f("db_port"))
+	dp["username"] = f("db_username")
+	dp["password"] = f("db_password")
+	dp["sslmode"] = parseInt(f("db_sslmode"))
+	dp["target_session_attrs"] = f("db_target_session_attrs")
+	dp["connection_string"] = f("db_connection_string")
+	dp["sql_tables_prefix"] = f("db_sql_tables_prefix")
+	dp["root_cert"] = f("db_root_cert")
+	dp["client_cert"] = f("db_client_cert")
+	dp["client_key"] = f("db_client_key")
+	dp["disable_sni"] = f("db_disable_sni") == "on"
+	dp["delayed_quota_update"] = parseInt(f("db_delayed_quota_update"))
+	dp["track_quota"] = parseInt(f("db_track_quota"))
+	dp["pool_size"] = parseInt(f("db_pool_size"))
+	dp["users_base_dir"] = f("db_users_base_dir")
+	dp["backups_path"] = f("db_backups_path")
+
+	// SMTP
+	smtpCfg := getNestedMap(cfg, "smtp")
+	if smtpCfg == nil {
+		smtpCfg = make(map[string]interface{})
+		cfg["smtp"] = smtpCfg
+	}
+	smtpCfg["host"] = f("smtp_host")
+	smtpCfg["port"] = parseInt(f("smtp_port"))
+	smtpCfg["from"] = f("smtp_from")
+	smtpCfg["user"] = f("smtp_user")
+	smtpCfg["domain"] = f("smtp_domain")
+
+	// KMS
+	kmsCfg := getNestedMap(cfg, "kms")
+	if kmsCfg == nil {
+		kmsCfg = make(map[string]interface{})
+		cfg["kms"] = kmsCfg
+	}
+	kmsSecrets := getNestedMap(kmsCfg, "secrets")
+	if kmsSecrets == nil {
+		kmsSecrets = make(map[string]interface{})
+		kmsCfg["secrets"] = kmsSecrets
+	}
+	kmsSecrets["url"] = f("kms_url")
+	kmsSecrets["master_key"] = f("kms_master_key")
+
+	// MFA
+	mfaCfg := getNestedMap(cfg, "mfa")
+	if mfaCfg == nil {
+		mfaCfg = make(map[string]interface{})
+		cfg["mfa"] = mfaCfg
+	}
+	totpName := strings.TrimSpace(f("mfa_totp_name"))
+	if totpName == "" {
+		// the name is mandatory, an empty value would prevent the server
+		// from starting, so we keep the default TOTP config
+		totpName = "Default"
+	}
+	totpAlgo := strings.TrimSpace(f("mfa_totp_algo"))
+	if totpAlgo == "" {
+		totpAlgo = "sha1"
+	}
+	totpEntry := map[string]interface{}{
+		"name":   totpName,
+		"issuer": f("mfa_totp_issuer"),
+		"algo":   totpAlgo,
+	}
+	mfaCfg["totp"] = []interface{}{totpEntry}
+
+	// ACME
+	acmeCfg := getNestedMap(cfg, "acme")
+	if acmeCfg == nil {
+		acmeCfg = make(map[string]interface{})
+		cfg["acme"] = acmeCfg
+	}
+	acmeCfg["email"] = f("acme_email")
+	acmeCfg["certs_path"] = f("acme_certs_path")
+	acmeCfg["renew_days"] = parseInt(f("acme_renew_days"))
+	domainsStr := strings.TrimSpace(f("acme_domains"))
+	if domainsStr != "" {
+		dArr := strings.Split(domainsStr, ",")
+		for i, d := range dArr {
+			dArr[i] = strings.TrimSpace(d)
+		}
+		acmeCfg["domains"] = dArr
+	} else {
+		acmeCfg["domains"] = []string{}
+	}
+
+	if err := writeConfigMap(cfg); err != nil {
+		data := s.buildServerSettingsData(w, r, cfg, fmt.Sprintf("Save failed: %v", err))
+		renderAdminTemplate(w, templateServerSettings, data)
+		return
+	}
+
+	data := s.buildServerSettingsData(w, r, cfg, "")
+	data.Success = "saved"
+	renderAdminTemplate(w, templateServerSettings, data)
+}
+
+func parseInt(s string) int {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return 0
+	}
+	v, err := strconv.Atoi(s)
+	if err != nil {
+		return 0
+	}
+	return v
+}
+
+func updateBinding(m map[string]interface{}, key string, value interface{}) {
+	if bindings, ok := m["bindings"]; ok {
+		if arr, ok := bindings.([]interface{}); ok && len(arr) > 0 {
+			if b, ok := arr[0].(map[string]interface{}); ok {
+				b[key] = value
+			}
+		}
+	}
+}
+
+func (s *httpdServer) renderServerSettingsPage(w http.ResponseWriter, r *http.Request, cfg map[string]interface{}, loadErr error, errMsg string) {
+	if loadErr != nil {
+		errMsg = loadErr.Error()
+	}
+	var data serverSettingsData
+	if cfg != nil {
+		data = s.buildServerSettingsData(w, r, cfg, errMsg)
+	} else {
+		data = serverSettingsData{
+			basePage: s.getBasePageData(util.I18nServerSettingsTitle, webServerSettingsPath, w, r),
+			Error:    errMsg,
+		}
+	}
+	renderAdminTemplate(w, templateServerSettings, data)
 }
 
 func (s *httpdServer) handleOAuth2TokenRedirect(w http.ResponseWriter, r *http.Request) {

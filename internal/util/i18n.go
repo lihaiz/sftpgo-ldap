@@ -58,6 +58,7 @@ const (
 	I18nTemplateUserTitle              = "title.template_user"
 	I18nMaintenanceTitle               = "title.maintenance"
 	I18nConfigsTitle                   = "title.configs"
+	I18nServerSettingsTitle            = "title.server_settings"
 	I18nOAuth2Title                    = "title.oauth2_success"
 	I18nOAuth2ErrorTitle               = "title.oauth2_error"
 	I18nSessionsTitle                  = "title.connections"

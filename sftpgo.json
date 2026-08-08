@@ -1,246 +1,133 @@
 {
+  "acme": {
+    "ca_endpoint": "https://acme-v02.api.letsencrypt.org/directory",
+    "certs_path": "certs",
+    "domains": [],
+    "email": "",
+    "http01_challenge": {
+      "port": 80,
+      "proxy_header": "",
+      "webroot": ""
+    },
+    "key_type": "4096",
+    "renew_days": 30,
+    "tls_alpn01_challenge": {
+      "port": 0
+    }
+  },
+  "command": {
+    "commands": [],
+    "env": [],
+    "timeout": 30
+  },
   "common": {
-    "idle_timeout": 15,
-    "upload_mode": 0,
     "actions": {
       "execute_on": [],
       "execute_sync": [],
       "hook": ""
     },
-    "setstat_mode": 0,
-    "rename_mode": 0,
-    "symlink_mode": 0,
-    "resume_max_size": 0,
-    "secret_min_entropy": 80,
-    "proxy_protocol": 0,
-    "proxy_allowed": [],
-    "proxy_skipped": [],
-    "startup_hook": "",
-    "post_connect_hook": "",
-    "post_disconnect_hook": "",
-    "max_total_connections": 0,
-    "max_per_host_connections": 20,
-    "allowlist_status": 0,
     "allow_self_connections": 0,
-    "umask": "",
-    "server_version": "",
-    "tz": "",
+    "allowlist_status": 0,
+    "defender": {
+      "ban_time": 30,
+      "ban_time_increment": 50,
+      "driver": "memory",
+      "enabled": false,
+      "entries_hard_limit": 150,
+      "entries_soft_limit": 100,
+      "login_delay": {
+        "password_failed": 1000,
+        "success": 0
+      },
+      "observation_time": 30,
+      "score_invalid": 2,
+      "score_limit_exceeded": 3,
+      "score_no_auth": 0,
+      "score_valid": 1,
+      "threshold": 15
+    },
+    "event_manager": {
+      "enabled_commands": []
+    },
+    "idle_timeout": 15,
+    "max_per_host_connections": 20,
+    "max_total_connections": 0,
     "metadata": {
       "read": 0
     },
-    "defender": {
-      "enabled": false,
-      "driver": "memory",
-      "ban_time": 30,
-      "ban_time_increment": 50,
-      "threshold": 15,
-      "score_invalid": 2,
-      "score_valid": 1,
-      "score_limit_exceeded": 3,
-      "score_no_auth": 0,
-      "observation_time": 30,
-      "entries_soft_limit": 100,
-      "entries_hard_limit": 150,
-      "login_delay": {
-        "success": 0,
-        "password_failed": 1000
-      }
-    },
+    "post_connect_hook": "",
+    "post_disconnect_hook": "",
+    "proxy_allowed": [],
+    "proxy_protocol": 0,
+    "proxy_skipped": [],
     "rate_limiters": [
       {
         "average": 0,
-        "period": 1000,
         "burst": 1,
-        "type": 2,
+        "entries_hard_limit": 150,
+        "entries_soft_limit": 100,
+        "generate_defender_events": false,
+        "period": 1000,
         "protocols": [
           "SSH",
           "FTP",
           "DAV",
           "HTTP"
         ],
-        "generate_defender_events": false,
-        "entries_soft_limit": 100,
-        "entries_hard_limit": 150
+        "type": 2
       }
     ],
-    "event_manager": {
-      "enabled_commands": []
-    }
-  },
-  "acme": {
-    "domains": [],
-    "email": "",
-    "key_type": "4096",
-    "certs_path": "certs",
-    "ca_endpoint": "https://acme-v02.api.letsencrypt.org/directory",
-    "renew_days": 30,
-    "http01_challenge": {
-      "port": 80,
-      "proxy_header": "",
-      "webroot": ""
-    },
-    "tls_alpn01_challenge": {
-      "port": 0
-    }
-  },
-  "sftpd": {
-    "bindings": [
-      {
-        "port": 2022,
-        "address": "",
-        "apply_proxy_config": true
-      }
-    ],
-    "max_auth_tries": 0,
-    "host_keys": [],
-    "host_certificates": [],
-    "host_key_algorithms": [],
-    "kex_algorithms": [],
-    "ciphers": [],
-    "macs": [],
-    "public_key_algorithms": [],
-    "trusted_user_ca_keys": [],
-    "revoked_user_certs_file": "",
-    "opkssh_path": "",
-    "opkssh_checksum": "",
-    "login_banner_file": "",
-    "enabled_ssh_commands": [
-      "md5sum",
-      "sha1sum",
-      "sha256sum",
-      "cd",
-      "pwd",
-      "scp"
-    ],
-    "keyboard_interactive_authentication": true,
-    "keyboard_interactive_auth_hook": "",
-    "password_authentication": true
-  },
-  "ftpd": {
-    "bindings": [
-      {
-        "port": 0,
-        "address": "",
-        "apply_proxy_config": true,
-        "tls_mode": 0,
-        "certificate_file": "",
-        "certificate_key_file": "",
-        "min_tls_version": 12,
-        "force_passive_ip": "",
-        "passive_ip_overrides": [],
-        "passive_host": "",
-        "client_auth_type": 0,
-        "tls_cipher_suites": [],
-        "passive_connections_security": 0,
-        "active_connections_security": 0,
-        "debug": false
-      }
-    ],
-    "banner_file": "",
-    "active_transfers_port_non_20": true,
-    "passive_port_range": {
-      "start": 50000,
-      "end": 50100
-    },
-    "disable_active_mode": false,
-    "enable_site": false,
-    "hash_support": 0,
-    "combine_support": 0,
-    "certificate_file": "",
-    "certificate_key_file": "",
-    "ca_certificates": [],
-    "ca_revocation_lists": []
-  },
-  "webdavd": {
-    "bindings": [
-      {
-        "port": 0,
-        "address": "",
-        "enable_https": false,
-        "certificate_file": "",
-        "certificate_key_file": "",
-        "min_tls_version": 12,
-        "client_auth_type": 0,
-        "tls_cipher_suites": [],
-        "tls_protocols": [],
-        "prefix": "",
-        "proxy_mode": 0,
-        "proxy_allowed": [],
-        "client_ip_proxy_header": "",
-        "client_ip_header_depth": 0,
-        "disable_www_auth_header": false
-      }
-    ],
-    "certificate_file": "",
-    "certificate_key_file": "",
-    "ca_certificates": [],
-    "ca_revocation_lists": [],
-    "cors": {
-      "enabled": false,
-      "allowed_origins": [],
-      "allowed_methods": [],
-      "allowed_headers": [],
-      "exposed_headers": [],
-      "allow_credentials": false,
-      "max_age": 0,
-      "options_passthrough": false,
-      "options_success_status": 0,
-      "allow_private_network": false
-    },
-    "cache": {
-      "users": {
-        "expiration_time": 0,
-        "max_size": 50
-      },
-      "mime_types": {
-        "enabled": true,
-        "max_size": 1000,
-        "custom_mappings": []
-      }
-    }
+    "rename_mode": 0,
+    "resume_max_size": 0,
+    "secret_min_entropy": 80,
+    "server_version": "",
+    "setstat_mode": 0,
+    "startup_hook": "",
+    "symlink_mode": 0,
+    "tz": "",
+    "umask": "",
+    "upload_mode": 0
   },
   "data_provider": {
-    "driver": "sqlite",
-    "name": "sftpgo.db",
-    "host": "",
-    "port": 0,
-    "username": "",
-    "password": "",
-    "password_file": "",
-    "sslmode": 0,
-    "disable_sni": false,
-    "target_session_attrs": "",
-    "root_cert": "",
+    "actions": {
+      "execute_for": [],
+      "execute_on": [],
+      "hook": ""
+    },
+    "backups_path": "backups",
+    "check_password_hook": "",
+    "check_password_scope": 0,
     "client_cert": "",
     "client_key": "",
     "connection_string": "",
-    "sql_tables_prefix": "",
-    "track_quota": 2,
+    "create_default_admin": false,
     "delayed_quota_update": 0,
-    "pool_size": 0,
-    "users_base_dir": "",
-    "actions": {
-      "execute_on": [],
-      "execute_for": [],
-      "hook": ""
-    },
+    "disable_sni": false,
+    "driver": "sqlite",
     "external_auth_hook": "",
     "external_auth_scope": 0,
-    "pre_login_hook": "",
-    "post_login_hook": "",
-    "post_login_scope": 0,
-    "check_password_hook": "",
-    "check_password_scope": 0,
+    "host": "",
+    "is_shared": 0,
+    "name": "sftpgo.db",
+    "naming_rules": 5,
+    "node": {
+      "host": "",
+      "port": 0,
+      "proto": "http"
+    },
+    "password": "",
+    "password_caching": true,
+    "password_file": "",
     "password_hashing": {
-      "bcrypt_options": {
-        "cost": 10
-      },
+      "algo": "bcrypt",
       "argon2_options": {
-        "memory": 65536,
         "iterations": 1,
+        "memory": 65536,
         "parallelism": 2
       },
-      "algo": "bcrypt"
+      "bcrypt_options": {
+        "cost": 10
+      }
     },
     "password_validation": {
       "admins": {
@@ -250,204 +137,317 @@
         "min_entropy": 0
       }
     },
-    "password_caching": true,
+    "pool_size": 0,
+    "port": 0,
+    "post_login_hook": "",
+    "post_login_scope": 0,
+    "pre_login_hook": "",
+    "root_cert": "",
+    "sql_tables_prefix": "",
+    "sslmode": 0,
+    "target_session_attrs": "",
+    "track_quota": 2,
     "update_mode": 0,
-    "create_default_admin": false,
-    "naming_rules": 5,
-    "is_shared": 0,
-    "node": {
-      "host": "",
-      "port": 0,
-      "proto": "http"
-    },
-    "backups_path": "backups"
+    "username": "",
+    "users_base_dir": ""
+  },
+  "ftpd": {
+    "active_transfers_port_non_20": true,
+    "banner_file": "",
+    "bindings": [
+      {
+        "active_connections_security": 0,
+        "address": "",
+        "apply_proxy_config": true,
+        "certificate_file": "",
+        "certificate_key_file": "",
+        "client_auth_type": 0,
+        "debug": false,
+        "force_passive_ip": "",
+        "min_tls_version": 12,
+        "passive_connections_security": 0,
+        "passive_host": "",
+        "passive_ip_overrides": [],
+        "port": 0,
+        "tls_cipher_suites": [],
+        "tls_mode": 0
+      }
+    ],
+    "ca_certificates": [],
+    "ca_revocation_lists": [],
+    "certificate_file": "",
+    "certificate_key_file": "",
+    "combine_support": 0,
+    "disable_active_mode": false,
+    "enable_site": false,
+    "hash_support": 0,
+    "passive_port_range": {
+      "start": 50000,
+      "end": 50100
+    }
+  },
+  "http": {
+    "ca_certificates": [],
+    "certificates": [],
+    "headers": [],
+    "retry_max": 3,
+    "retry_wait_max": 30,
+    "retry_wait_min": 2,
+    "skip_tls_verify": false,
+    "timeout": 20
   },
   "httpd": {
     "bindings": [
       {
-        "port": 8080,
         "address": "",
-        "enable_web_admin": true,
-        "enable_web_client": true,
-        "enable_rest_api": true,
-        "enabled_login_methods": 0,
-        "disabled_login_methods": 0,
-        "enable_https": false,
+        "base_url": "",
+        "branding": {
+          "web_admin": {
+            "default_css": [],
+            "disclaimer_name": "",
+            "disclaimer_path": "",
+            "extra_css": [],
+            "favicon_path": "",
+            "logo_path": "",
+            "name": "",
+            "short_name": ""
+          },
+          "web_client": {
+            "default_css": [],
+            "disclaimer_name": "",
+            "disclaimer_path": "",
+            "extra_css": [],
+            "favicon_path": "",
+            "logo_path": "",
+            "name": "",
+            "short_name": ""
+          }
+        },
         "certificate_file": "",
         "certificate_key_file": "",
-        "min_tls_version": 12,
         "client_auth_type": 0,
-        "tls_cipher_suites": [],
-        "tls_protocols": [],
-        "proxy_mode": 0,
-        "proxy_allowed": [],
-        "client_ip_proxy_header": "",
         "client_ip_header_depth": 0,
+        "client_ip_proxy_header": "",
+        "disabled_login_methods": 0,
+        "enable_https": false,
+        "enable_rest_api": true,
+        "enable_web_admin": true,
+        "enable_web_client": true,
+        "enabled_login_methods": 0,
         "hide_login_url": 0,
-        "render_openapi": true,
-        "base_url": "",
         "languages": [
           "en",
           "zh-CN"
         ],
+        "min_tls_version": 12,
         "oidc": {
           "client_id": "",
           "client_secret": "",
           "client_secret_file": "",
           "config_url": "",
+          "custom_fields": [],
+          "debug": false,
+          "implicit_roles": false,
+          "insecure_skip_signature_check": false,
+          "query_userinfo": false,
           "redirect_base_url": "",
+          "role_field": "",
           "scopes": [
             "openid",
             "profile",
             "email"
           ],
-          "username_field": "",
-          "role_field": "",
-          "implicit_roles": false,
-          "custom_fields": [],
-          "query_userinfo": false,
-          "insecure_skip_signature_check": false,
-          "debug": false
+          "username_field": ""
         },
+        "port": 8080,
+        "proxy_allowed": [],
+        "proxy_mode": 0,
+        "render_openapi": true,
         "security": {
-          "enabled": false,
           "allowed_hosts": [],
           "allowed_hosts_are_regex": false,
-          "hosts_proxy_headers": [],
-          "https_redirect": false,
-          "https_host": "",
-          "https_proxy_headers": [],
-          "sts_seconds": 0,
-          "sts_include_subdomains": false,
-          "sts_preload": false,
-          "content_type_nosniff": false,
+          "cache_control": "",
           "content_security_policy": "",
-          "permissions_policy": "",
+          "content_type_nosniff": false,
+          "cross_origin_embedder_policy": "",
           "cross_origin_opener_policy": "",
           "cross_origin_resource_policy": "",
-          "cross_origin_embedder_policy": "",
+          "enabled": false,
+          "hosts_proxy_headers": [],
+          "https_host": "",
+          "https_proxy_headers": [],
+          "https_redirect": false,
+          "permissions_policy": "",
           "referrer_policy": "",
-          "cache_control": ""
+          "sts_include_subdomains": false,
+          "sts_preload": false,
+          "sts_seconds": 0
         },
-        "branding": {
-          "web_admin": {
-            "name": "",
-            "short_name": "",
-            "favicon_path": "",
-            "logo_path": "",
-            "disclaimer_name": "",
-            "disclaimer_path": "",
-            "default_css": [],
-            "extra_css": []
-          },
-          "web_client": {
-            "name": "",
-            "short_name": "",
-            "favicon_path": "",
-            "logo_path": "",
-            "disclaimer_name": "",
-            "disclaimer_path": "",
-            "default_css": [],
-            "extra_css": []
-          }
-        },
-        "signing_passphrase": ""
+        "signing_passphrase": "",
+        "tls_cipher_suites": [],
+        "tls_protocols": []
       }
     ],
-    "templates_path": "templates",
-    "static_files_path": "static",
-    "openapi_path": "openapi",
-    "web_root": "",
-    "certificate_file": "",
-    "certificate_key_file": "",
     "ca_certificates": [],
     "ca_revocation_lists": [],
-    "signing_passphrase": "",
-    "signing_passphrase_file": "",
-    "token_validation": 0,
+    "certificate_file": "",
+    "certificate_key_file": "",
     "cookie_lifetime": 20,
-    "share_cookie_lifetime": 120,
-    "jwt_lifetime": 20,
-    "max_upload_file_size": 0,
     "cors": {
-      "enabled": false,
-      "allowed_origins": [],
-      "allowed_methods": [],
-      "allowed_headers": [],
-      "exposed_headers": [],
       "allow_credentials": false,
+      "allow_private_network": false,
+      "allowed_headers": [],
+      "allowed_methods": [],
+      "allowed_origins": [],
+      "enabled": false,
+      "exposed_headers": [],
       "max_age": 0,
       "options_passthrough": false,
-      "options_success_status": 0,
-      "allow_private_network": false
+      "options_success_status": 0
     },
+    "hide_support_link": false,
+    "jwt_lifetime": 20,
+    "max_upload_file_size": 0,
+    "openapi_path": "openapi",
     "setup": {
       "installation_code": "",
       "installation_code_hint": "Installation code"
     },
-    "hide_support_link": false
-  },
-  "telemetry": {
-    "bind_port": 0,
-    "bind_address": "127.0.0.1",
-    "enable_profiler": false,
-    "auth_user_file": "",
-    "certificate_file": "",
-    "certificate_key_file": "",
-    "min_tls_version": 12,
-    "tls_cipher_suites": [],
-    "tls_protocols": []
-  },
-  "http": {
-    "timeout": 20,
-    "retry_wait_min": 2,
-    "retry_wait_max": 30,
-    "retry_max": 3,
-    "ca_certificates": [],
-    "certificates": [],
-    "skip_tls_verify": false,
-    "headers": []
-  },
-  "command": {
-    "timeout": 30,
-    "env": [],
-    "commands": []
+    "share_cookie_lifetime": 120,
+    "signing_passphrase": "",
+    "signing_passphrase_file": "",
+    "static_files_path": "static",
+    "templates_path": "templates",
+    "token_validation": 0,
+    "web_root": ""
   },
   "kms": {
     "secrets": {
-      "url": "",
       "master_key": "",
       "master_key_path": "",
-      "master_key_string": ""
+      "master_key_string": "",
+      "url": ""
     }
   },
   "mfa": {
     "totp": [
       {
-        "name": "Default",
+        "algo": "sha1",
         "issuer": "SFTPGo",
-        "algo": "sha1"
+        "name": "Default"
       }
     ]
   },
+  "plugins": [],
+  "sftpd": {
+    "bindings": [
+      {
+        "address": "",
+        "apply_proxy_config": true,
+        "port": 2022
+      }
+    ],
+    "ciphers": [],
+    "enabled_ssh_commands": [
+      "md5sum",
+      "sha1sum",
+      "sha256sum",
+      "cd",
+      "pwd",
+      "scp"
+    ],
+    "host_certificates": [],
+    "host_key_algorithms": [],
+    "host_keys": [],
+    "kex_algorithms": [],
+    "keyboard_interactive_auth_hook": "",
+    "keyboard_interactive_authentication": true,
+    "login_banner_file": "",
+    "macs": [],
+    "max_auth_tries": 0,
+    "opkssh_checksum": "",
+    "opkssh_path": "",
+    "password_authentication": true,
+    "public_key_algorithms": [],
+    "revoked_user_certs_file": "",
+    "trusted_user_ca_keys": []
+  },
   "smtp": {
-    "host": "",
-    "port": 587,
-    "from": "",
-    "user": "",
-    "password": "",
     "auth_type": 0,
-    "encryption": 0,
-    "domain": "",
-    "templates_path": "templates",
     "debug": 0,
+    "domain": "",
+    "encryption": 0,
+    "from": "",
+    "host": "",
     "oauth2": {
-      "provider": 0,
-      "tenant": "",
       "client_id": "",
       "client_secret": "",
-      "refresh_token": ""
-    }
+      "provider": 0,
+      "refresh_token": "",
+      "tenant": ""
+    },
+    "password": "",
+    "port": 587,
+    "templates_path": "templates",
+    "user": ""
   },
-  "plugins": []
+  "telemetry": {
+    "auth_user_file": "",
+    "bind_address": "127.0.0.1",
+    "bind_port": 0,
+    "certificate_file": "",
+    "certificate_key_file": "",
+    "enable_profiler": false,
+    "min_tls_version": 12,
+    "tls_cipher_suites": [],
+    "tls_protocols": []
+  },
+  "webdavd": {
+    "bindings": [
+      {
+        "address": "",
+        "certificate_file": "",
+        "certificate_key_file": "",
+        "client_auth_type": 0,
+        "client_ip_header_depth": 0,
+        "client_ip_proxy_header": "",
+        "disable_www_auth_header": false,
+        "enable_https": false,
+        "min_tls_version": 12,
+        "port": 0,
+        "prefix": "/",
+        "proxy_allowed": [],
+        "proxy_mode": 0,
+        "tls_cipher_suites": [],
+        "tls_protocols": []
+      }
+    ],
+    "ca_certificates": [],
+    "ca_revocation_lists": [],
+    "cache": {
+      "mime_types": {
+        "custom_mappings": [],
+        "enabled": true,
+        "max_size": 1000
+      },
+      "users": {
+        "expiration_time": 0,
+        "max_size": 50
+      }
+    },
+    "certificate_file": "",
+    "certificate_key_file": "",
+    "cors": {
+      "allow_credentials": false,
+      "allow_private_network": false,
+      "allowed_headers": [],
+      "allowed_methods": [],
+      "allowed_origins": [],
+      "enabled": false,
+      "exposed_headers": [],
+      "max_age": 0,
+      "options_passthrough": false,
+      "options_success_status": 0
+    }
+  }
 }
